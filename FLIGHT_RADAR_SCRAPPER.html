@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FR24 Unified Multi-Flight Departure Board</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #131c31;
+      --panel-2: #1a2642;
+      --border: #28385c;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0284c7;
+      --new-bg: rgba(34, 197, 94, 0.14);
+      --new-fg: #4ade80;
+      --upd-bg: rgba(245, 158, 11, 0.16);
+      --upd-fg: #fbbf24;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 18px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    .wrap { max-width: 100%; margin: 0 auto; }
+    h1 { margin: 0 0 4px; font-size: 1.4rem; }
+    .sub { color: var(--muted); font-size: 0.86rem; margin-bottom: 14px; }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .card h2 { margin: 0 0 10px; font-size: 1rem; color: var(--accent); }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: end;
+      margin-bottom: 10px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    input, select, textarea {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 9px;
+      font-size: 0.85rem;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 70px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+    }
+
+    pre {
+      background: #080d18;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+      overflow-x: auto;
+      font-size: 0.74rem;
+      color: #cbd5e1;
+      max-height: 160px;
+    }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: center; }
+
+    button {
+      border: none;
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-weight: 600;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .btn-primary { background: var(--accent); color: #061326; }
+    .btn-primary:hover { background: var(--accent-hover); color: #fff; }
+    .btn-secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-backup { background: rgba(56, 189, 248, 0.16); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.45); }
+    .btn-danger { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+
+    .btn-del {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 3px 7px;
+      font-size: 0.74rem;
+      border-radius: 5px;
+    }
+    .btn-del:hover {
+      background: rgba(239, 68, 68, 0.35);
+      color: #fff;
+    }
+
+    .msg { font-size: 0.82rem; color: var(--new-fg); font-weight: 600; }
+
+    .flight-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+      align-items: center;
+    }
+
+    .flight-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s;
+    }
+
+    .flight-pill.active {
+      background: var(--accent);
+      color: #061326;
+      border-color: var(--accent);
+    }
+
+    .table-box {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    table {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+
+    th, td {
+      padding: 6px 5px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+      word-wrap: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    th {
+      background: var(--panel-2);
+      color: var(--accent);
+    }
+
+    th.sortable-th {
+      cursor: pointer;
+      user-select: none;
+    }
+    th.sortable-th:hover { background: #233358; }
+
+    .sort-ind { margin-left: 2px; font-size: 0.7rem; color: var(--muted); }
+    .sort-ind.active { color: var(--new-fg); }
+
+    tr.filter-row th {
+      background: #0f182c;
+      padding: 4px;
+    }
+
+    .col-filter {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      width: 100%;
+    }
+
+    .col-filter select,
+    .col-filter input {
+      width: 100%;
+      padding: 3px 4px;
+      font-size: 0.7rem;
+      border-radius: 4px;
+      text-align: center;
+    }
+
+    td.editable-cell {
+      cursor: text;
+    }
+    td.editable-cell:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: -2px;
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    tr.row-new { background: var(--new-bg); }
+    tr.row-updated { background: var(--upd-bg); }
+    .badge { display: inline-block; padding: 2px 6px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; }
+    .badge-new { background: rgba(34, 197, 94, 0.22); color: var(--new-fg); }
+    .badge-updated { background: rgba(245, 158, 11, 0.24); color: var(--upd-fg); }
+    .badge-unchanged { background: rgba(148, 163, 184, 0.15); color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>✈️ Unified Multi-Flight Departure Board</h1>
+    <div class="sub">Toggle multiple flight pills at once (or type comma-separated flights like <code>OV404, FZ563</code>) with midnight-aware <code>0000</code> departure delay calculation.</div>
+
+    <div class="card">
+      <h2>1. Scrape &amp; Add Any Flight Into Master Table</h2>
+      <div class="row">
+        <div>
+          <label for="flightInput">Target Flight to Scrape</label>
+          <input id="flightInput" type="text" value="OV404" style="width: 135px; text-align: center;" />
+        </div>
+        <div>
+          <label for="originFilter">Origin IATA Filter</label>
+          <input id="originFilter" type="text" value="CGP" placeholder="e.g. CGP or blank" style="width: 140px; text-align: center;" />
+        </div>
+        <button class="btn-primary" onclick="copyScriptAndOpenFR24()">⚡ 1-Click Copy &amp; Open FR24 ↗</button>
+        <button class="btn-secondary" onclick="openFlightPage()">Open Flight Page Only ↗</button>
+        <button class="btn-secondary" onclick="copyFlightScript()">📋 Copy Scraper Script</button>
+        <button class="btn-secondary" onclick="pasteClipboard()">📥 Paste Clipboard &amp; Merge</button>
+        <span id="statusText" class="msg"></span>
+      </div>
+
+      <details>
+        <summary style="cursor: pointer; color: var(--muted); font-size: 0.82rem;">Show Console Script (Auto-detects flight number from FR24 URL)</summary>
+        <pre id="scriptPreview"></pre>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>2. Export / Import &amp; Full Backup</h2>
+      <textarea id="pasteBox" placeholder="Paste scraped JSON, exported backup JSON, CSV, or pipe lines here to add/update rows in the master table..."></textarea>
+      <div class="btn-row">
+        <button class="btn-primary" onclick="mergeFromBox()">⚡ Merge Into Master Table</button>
+        <button class="btn-backup" onclick="exportFullBackup()">💾 Export Master Backup (JSON)</button>
+        <button class="btn-secondary" onclick="exportCsv()">⬇ Export Filtered CSV</button>
+        <button class="btn-secondary" onclick="document.getElementById('importFileInput').click()">⬆ Import File (JSON/CSV)</button>
+        <input id="importFileInput" type="file" accept=".json,.csv,application/json,text/csv" style="display:none;" onchange="handleImportFile(event)" />
+        <button class="btn-secondary" onclick="copyForExcel()">📋 Copy Filtered Rows for Excel</button>
+        <button class="btn-danger" onclick="clearAllRows()">🗑 Clear Master Table</button>
+        <span id="mergeMsg" class="msg"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>3. Unified Departure Times Table</h2>
+      <div class="flight-pills" id="flightPillsBar"></div>
+      <div class="btn-row" style="margin-top: 0; margin-bottom: 10px;">
+        <button class="btn-secondary" onclick="resetTableFilters()">↺ Reset All Filters</button>
+        <button class="btn-secondary" onclick="setDefaultDateAscending()">⬆ Date Ascending (Default)</button>
+        <span id="filterSummary" class="msg"></span>
+      </div>
+      <div class="table-box">
+        <table>
+          <thead>
+            <tr id="depHeaderRow"></tr>
+            <tr class="filter-row" id="depFilterRow"></tr>
+          </thead>
+          <tbody id="depTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MASTER_STORAGE_KEY = "fr24_master_departures_v1";
+    const LEGACY_PREFIX = "fr24_flight_dep_";
+
+    const flightInput = document.getElementById("flightInput");
+    const originFilter = document.getElementById("originFilter");
+    const scriptPreview = document.getElementById("scriptPreview");
+    const statusText = document.getElementById("statusText");
+    const mergeMsg = document.getElementById("mergeMsg");
+    const filterSummary = document.getElementById("filterSummary");
+
+    const DEP_COLUMNS = [
+      { key: "_state", label: "State", type: "state", sortType: "text", editable: false },
+      { key: "flight_number", label: "Flight", type: "flight_multi", sortType: "text", editable: true },
+      { key: "flight_date", label: "Date", type: "date", sortType: "date", editable: true },
+      { key: "route", label: "Sector", type: "text", sortType: "text", editable: true },
+      { key: "aircraft", label: "Aircraft", type: "select", sortType: "text", editable: true },
+      { key: "registration", label: "Reg", type: "text", sortType: "text", editable: true },
+      { key: "std_hhmm", label: "STD (HHMM)", type: "hhmm", sortType: "hhmm", editable: true },
+      { key: "atd_hhmm", label: "ATD (HHMM)", type: "atd_hhmm", sortType: "hhmm", editable: true },
+      { key: "delay_hhmm", label: "Delay", type: "hhmm", sortType: "hhmm", editable: false },
+      { key: "_delete", label: "Delete", type: "action", sortType: null, editable: false }
+    ];
+
+    const tableFilters = {};
+    DEP_COLUMNS.forEach((c) => {
+      tableFilters[c.key] = { mode: "all", query: "" };
+    });
+
+    const selectedFlights = new Set();
+    const sortState = { key: "flight_date", dir: 1 };
+
+    function setDefaultDateAscending() {
+      sortState.key = "flight_date";
+      sortState.dir = 1;
+      renderHeaderRow();
+      renderRows();
+    }
+
+    function getTargetFlightCode() {
+      return (flightInput.value || "OV404").trim().toUpperCase();
+    }
+
+    function formatSector(rawRoute) {
+      if (!rawRoute) return "";
+      return String(rawRoute)
+        .trim()
+        .toUpperCase()
+        .replace(/\s*(?:->|→|–|-|\/)\s*/g, "-")
+        .replace(/\s+/g, "-");
+    }
+
+    function toHHMM(timeStr) {
+      if (!timeStr) return "";
+      const cleaned = String(timeStr).trim();
+      if (/^\d{4}$/.test(cleaned)) return cleaned;
+      const m = cleaned.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+      if (!m) return cleaned;
+      let hr = parseInt(m[1], 10);
+      const min = m[2];
+      const mer = (m[3] || "").toUpperCase();
+      if (mer === "PM" && hr < 12) hr += 12;
+      if (mer === "AM" && hr === 12) hr = 0;
+      return String(hr).padStart(2, "0") + min;
+    }
+
+    // Calculates departure delay in 0000 (HHMM) format with midnight rollover support (e.g. STD 2330, ATD 0015 -> 0045)
+    function calcDelayHHMM(stdHhmm, atdHhmm) {
+      const s = String(stdHhmm || "").trim();
+      const a = String(atdHhmm || "").trim();
+      if (!/^\d{4}$/.test(s) || !/^\d{4}$/.test(a)) return "";
+
+      const sHrs = parseInt(s.slice(0, 2), 10);
+      const sMins = parseInt(s.slice(2, 4), 10);
+      const aHrs = parseInt(a.slice(0, 2), 10);
+      const aMins = parseInt(a.slice(2, 4), 10);
+
+      if (sHrs > 23 || sMins > 59 || aHrs > 23 || aMins > 59) return "";
+
+      const stdTotalMin = sHrs * 60 + sMins;
+      let atdTotalMin = aHrs * 60 + aMins;
+
+      // Midnight rollover: if ATD is earlier than STD, ATD occurred on the next day (+24h = 1440 min)
+      if (atdTotalMin < stdTotalMin) {
+        atdTotalMin += 1440;
+      }
+
+      const diffMin = Math.max(0, atdTotalMin - stdTotalMin);
+      const outHrs = Math.floor(diffMin / 60);
+      const outMins = diffMin % 60;
+
+      return String(outHrs).padStart(2, "0") + String(outMins).padStart(2, "0");
+    }
+
+    function parseFlightDateValue(dateStr) {
+      if (!dateStr) return null;
+      const ts = Date.parse(String(dateStr).trim());
+      return isNaN(ts) ? null : ts;
+    }
+
+    function compareRowsByColumn(a, b, col) {
+      const valA = a[col.key] ?? "";
+      const valB = b[col.key] ?? "";
+      const emptyA = String(valA).trim() === "";
+      const emptyB = String(valB).trim() === "";
+      if (emptyA && emptyB) return 0;
+      if (emptyA) return 1;
+      if (emptyB) return -1;
+
+      if (col.sortType === "date") {
+        const dA = parseFlightDateValue(valA);
+        const dB = parseFlightDateValue(valB);
+        if (dA !== null && dB !== null && dA !== dB) return dA - dB;
+      } else if (col.sortType === "hhmm") {
+        const nA = /^\d{4}$/.test(String(valA).trim()) ? parseInt(String(valA).trim(), 10) : null;
+        const nB = /^\d{4}$/.test(String(valB).trim()) ? parseInt(String(valB).trim(), 10) : null;
+        if (nA !== null && nB !== null && nA !== nB) return nA - nB;
+      }
+
+      return String(valA).localeCompare(String(valB), undefined, { numeric: true, sensitivity: "base" });
+    }
+
+    function toggleSort(key) {
+      const col = DEP_COLUMNS.find((c) => c.key === key);
+      if (!col || !col.sortType) return;
+      if (sortState.key !== key) {
+        sortState.key = key;
+        sortState.dir = 1;
+      } else if (sortState.dir === 1) {
+        sortState.dir = -1;
+      } else {
+        setDefaultDateAscending();
+        return;
+      }
+      renderHeaderRow();
+      renderRows();
+    }
+
+    function renderHeaderRow() {
+      const headerRow = document.getElementById("depHeaderRow");
+      headerRow.innerHTML = DEP_COLUMNS.map((col) => {
+        if (!col.sortType) return `<th>${col.label}</th>`;
+        let icon = "⇅";
+        let activeClass = "";
+        if (sortState.key === col.key && sortState.dir === 1) {
+          icon = "▲";
+          activeClass = "active";
+        } else if (sortState.key === col.key && sortState.dir === -1) {
+          icon = "▼";
+          activeClass = "active";
+        }
+        return `<th class="sortable-th" onclick="toggleSort('${col.key}')" title="Click to sort ${col.label}">${col.label}<span class="sort-ind ${activeClass}">${icon}</span></th>`;
+      }).join("");
+    }
+
+    function buildFlightScript(defaultFlightCode, origCode) {
+      const safeOrig = (origCode || "").trim().toUpperCase();
+      return `(() => {
+  const urlMatch = location.pathname.match(/\\/data\\/flights\\/([a-z0-9]+)/i);
+  const targetFlight = (urlMatch ? urlMatch[1] : "${defaultFlightCode}").toUpperCase();
+  const origFilter = "${safeOrig}";
+  const toHHMM = (raw) => {
+    if (!raw) return "";
+    const s = String(raw).trim();
+    if (/^\\d{4}$/.test(s)) return s;
+    const m = s.match(/^(\\d{1,2}):(\\d{2})\\s*(AM|PM)?$/i);
+    if (!m) return s;
+    let h = parseInt(m[1], 10);
+    const min = m[2];
+    const mer = (m[3] || "").toUpperCase();
+    if (mer === "PM" && h < 12) h += 12;
+    if (mer === "AM" && h === 12) h = 0;
+    return String(h).padStart(2, "0") + min;
+  };
+  const calcDelay = (stdCode, atdCode) => {
+    if (!/^\\d{4}$/.test(stdCode) || !/^\\d{4}$/.test(atdCode)) return "";
+    const sMin = parseInt(stdCode.slice(0, 2), 10) * 60 + parseInt(stdCode.slice(2, 4), 10);
+    let aMin = parseInt(atdCode.slice(0, 2), 10) * 60 + parseInt(atdCode.slice(2, 4), 10);
+    if (aMin < sMin) aMin += 1440;
+    const diff = Math.max(0, aMin - sMin);
+    return String(Math.floor(diff / 60)).padStart(2, "0") + String(diff % 60).padStart(2, "0");
+  };
+
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  const departures = [];
+  const seen = new Set();
+
+  const trList = Array.from(document.querySelectorAll("table tbody tr"));
+  for (const tr of trList) {
+    const cells = Array.from(tr.querySelectorAll("td")).map((td) => (td.innerText || "").replace(/\\s+/g, " ").trim());
+    if (cells.length < 7) continue;
+
+    const flightDate = cells[0] || "";
+    if (!/^\\d{1,2}\\s+[A-Za-z]{3}\\s+\\d{4}$/.test(flightDate)) continue;
+
+    const iataMatches = (cells[1] + " " + cells[2]).match(/\\b[A-Z]{3}\\b/g) || [];
+    const orig = iataMatches[0] || "";
+    const dest = iataMatches[iataMatches.length - 1] || "";
+    if (!orig || !dest) continue;
+    if (origFilter && orig !== origFilter) continue;
+
+    const acCell = cells[3] || "";
+    const acParts = acCell.split(/\\s+/).filter(Boolean);
+    const acCode = acParts[0] || "";
+    const regCode = acParts.find((p) => /^[A-Z0-9]{1,3}-[A-Z0-9]{2,5}$/i.test(p)) || "";
+
+    const rawStd = (cells[5] || "").trim();
+    const rawAtd = (cells[6] || "").trim();
+    const statusText = (cells[8] || cells[7] || "").trim();
+
+    const std = /^\\d{1,2}:\\d{2}\\s*(?:AM|PM)?$/i.test(rawStd) ? rawStd : "";
+    const dObj = new Date(flightDate);
+    const isFuture = !isNaN(dObj.getTime()) && dObj > todayStart;
+    const isScheduledOnly = /^scheduled/i.test(statusText) || rawAtd === "–" || rawAtd === "-";
+
+    let atd = "";
+    if (!isFuture && !isScheduledOnly && /^\\d{1,2}:\\d{2}\\s*(?:AM|PM)?$/i.test(rawAtd)) {
+      atd = rawAtd;
+    }
+
+    const stdHhmm = toHHMM(std);
+    const atdHhmm = toHHMM(atd);
+    const sector = orig + "-" + dest;
+    const key = targetFlight + "|" + flightDate + "|" + sector + "|" + stdHhmm;
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    departures.push({
+      flight_number: targetFlight,
+      flight_date: flightDate,
+      route: sector,
+      aircraft: acCode,
+      registration: regCode,
+      std_hhmm: stdHhmm,
+      atd_hhmm: atdHhmm,
+      delay_hhmm: calcDelay(stdHhmm, atdHhmm)
+    });
+  }
+
+  if (!departures.length) {
+    const lines = (document.body.innerText || "").split("\\n").map((s) => s.trim()).filter(Boolean);
+    const dateRegex = /^\\d{1,2}\\s+[A-Za-z]{3}\\s+\\d{4}$/;
+    const dateIndices = [];
+    lines.forEach((line, idx) => { if (dateRegex.test(line)) dateIndices.push(idx); });
+
+    for (let i = 0; i < dateIndices.length; i++) {
+      const start = dateIndices[i];
+      const end = dateIndices[i + 1] ?? lines.length;
+      const block = lines.slice(start, end);
+      const flightDate = block[0];
+
+      const iatas = block.filter((x) => /^[A-Z]{3}$/.test(x));
+      const orig = iatas[0] || "";
+      const dest = iatas[1] || "";
+      if (!orig || !dest) continue;
+      if (origFilter && orig !== origFilter) continue;
+
+      let std = "";
+      let atd = "";
+      let statusText = "";
+      for (let j = 0; j < block.length; j++) {
+        const cur = block[j];
+        const next = block[j + 1] || "";
+        if (/^STD:?$/i.test(cur) && /^\\d{1,2}:\\d{2}\\s*(?:AM|PM)?$/i.test(next)) std = next;
+        if (/^ATD:?$/i.test(cur) && /^\\d{1,2}:\\d{2}\\s*(?:AM|PM)?$/i.test(next)) atd = next;
+        if (/^(Scheduled|Landed|Departed|Estimated|Cancelled|Delayed)/i.test(cur)) statusText = cur;
+      }
+
+      const dObj = new Date(flightDate);
+      const isFuture = !isNaN(dObj.getTime()) && dObj > todayStart;
+      const hasDeparted = !isFuture && !/scheduled/i.test(statusText) && Boolean(atd || /departed|landed/i.test(statusText));
+      const finalAtd = hasDeparted ? atd : "";
+
+      const acCode = block.find((x) => /^(?:32N|32Q|A20N|A21N|A320|A321|B738|B38M|DH8D|AT76)$/i.test(x)) || "";
+      const regCode = block.find((x) => /^[A-Z0-9]{1,3}-[A-Z0-9]{2,5}$/.test(x)) || "";
+      const stdHhmm = toHHMM(std);
+      const atdHhmm = toHHMM(finalAtd);
+      const sector = orig + "-" + dest;
+
+      const key = targetFlight + "|" + flightDate + "|" + sector + "|" + stdHhmm;
+      if (seen.has(key)) continue;
+      seen.add(key);
+
+      departures.push({
+        flight_number: targetFlight,
+        flight_date: flightDate,
+        route: sector,
+        aircraft: acCode,
+        registration: regCode,
+        std_hhmm: stdHhmm,
+        atd_hhmm: atdHhmm,
+        delay_hhmm: calcDelay(stdHhmm, atdHhmm)
+      });
+    }
+  }
+
+  const payload = { type: "FR24_FLIGHT_DEPARTURES", flight: targetFlight, rows: departures };
+  if (window.opener && !window.opener.closed) {
+    window.opener.postMessage(payload, "*");
+    alert("Sent " + departures.length + " departure records for " + targetFlight + " to your Master Board!");
+  } else if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(JSON.stringify(payload)).then(() => {
+      alert("Copied " + departures.length + " departure records for " + targetFlight + " to clipboard!");
+    });
+  } else {
+    prompt("Copy departure JSON:", JSON.stringify(payload));
+  }
+})();`;
+    }
+
+    function updateScript() {
+      scriptPreview.textContent = buildFlightScript(getTargetFlightCode(), originFilter.value);
+    }
+
+    function openFlightPage() {
+      const code = getTargetFlightCode();
+      window.open(`https://www.flightradar24.com/data/flights/${code.toLowerCase()}`, "_blank");
+      statusText.textContent = `Opened ${code} history page.`;
+    }
+
+    async function copyFlightScript() {
+      await navigator.clipboard.writeText(scriptPreview.textContent);
+      statusText.textContent = "Scraper script copied!";
+      setTimeout(() => (statusText.textContent = ""), 2500);
+    }
+
+    async function copyScriptAndOpenFR24() {
+      const code = getTargetFlightCode();
+      const targetUrl = `https://www.flightradar24.com/data/flights/${code.toLowerCase()}`;
+      try {
+        await navigator.clipboard.writeText(scriptPreview.textContent);
+        statusText.textContent = `Copied ${code} script & opened FR24 — paste (Ctrl+V) & Enter in Console.`;
+      } catch {
+        statusText.textContent = `Opened ${code} on FR24 — copy script from preview box if needed.`;
+      }
+      window.open(targetUrl, "_blank");
+    }
+
+    async function pasteClipboard() {
+      try {
+        const text = await navigator.clipboard.readText();
+        document.getElementById("pasteBox").value = text;
+        ingestText(text);
+      } catch {
+        mergeMsg.textContent = "Clipboard blocked — paste into the box above and click Merge Into Master Table.";
+      }
+    }
+
+    function loadMasterRows() {
+      try {
+        return JSON.parse(localStorage.getItem(MASTER_STORAGE_KEY) || "[]");
+      } catch {
+        return [];
+      }
+    }
+
+    function saveMasterRows(rows) {
+      localStorage.setItem(MASTER_STORAGE_KEY, JSON.stringify(rows));
+    }
+
+    function getNormalizedRow(r, idx) {
+      const stdHhmm = toHHMM(r.std_hhmm || r.std);
+      const atdHhmm = toHHMM(r.atd_hhmm || r.atd);
+      return {
+        ...r,
+        _id: r._id || `${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 7)}`,
+        _state: r._state || "unchanged",
+        flight_number: (r.flight_number || getTargetFlightCode()).trim().toUpperCase(),
+        flight_date: (r.flight_date || "").trim(),
+        route: formatSector(r.route || ""),
+        aircraft: (r.aircraft || "").trim(),
+        registration: (r.registration || "").trim(),
+        std_hhmm: stdHhmm,
+        atd_hhmm: atdHhmm,
+        delay_hhmm: calcDelayHHMM(stdHhmm, atdHhmm)
+      };
+    }
+
+    function rowKey(r) {
+      const fNum = (r.flight_number || "").trim().toUpperCase();
+      const fDate = (r.flight_date || "").trim();
+      const sec = formatSector(r.route || "");
+      const stdCode = toHHMM(r.std_hhmm || r.std || "").trim();
+      return `${fNum}|${fDate}|${sec}|${stdCode}`;
+    }
+
+    function rowSig(r) {
+      const stdHhmm = toHHMM(r.std_hhmm || r.std).trim();
+      const atdHhmm = toHHMM(r.atd_hhmm || r.atd).trim();
+      return JSON.stringify({
+        flight_number: (r.flight_number || "").trim().toUpperCase(),
+        aircraft: (r.aircraft || "").trim(),
+        registration: (r.registration || "").trim(),
+        route: formatSector(r.route || ""),
+        std_hhmm: stdHhmm,
+        atd_hhmm: atdHhmm,
+        delay_hhmm: calcDelayHHMM(stdHhmm, atdHhmm)
+      });
+    }
+
+    function migrateLegacyPerFlightTables() {
+      const legacyRows = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(LEGACY_PREFIX)) {
+          try {
+            const arr = JSON.parse(localStorage.getItem(k) || "[]");
+            if (Array.isArray(arr)) legacyRows.push(...arr);
+          } catch {}
+        }
+      }
+      if (legacyRows.length) {
+        mergeIntoMaster(legacyRows, null, true);
+      }
+    }
+
+    function mergeIntoMaster(incoming, fallbackFlight, silent) {
+      const current = loadMasterRows().map((r, idx) => getNormalizedRow(r, idx));
+      const map = new Map();
+      const nowMidnight = new Date();
+      nowMidnight.setHours(0, 0, 0, 0);
+
+      for (const r of current) {
+        map.set(rowKey(r), { ...r, _state: "unchanged" });
+      }
+
+      let added = 0, updated = 0, unchanged = 0;
+
+      for (const item of incoming) {
+        if (!item) continue;
+        const fCode = (item.flight_number || fallbackFlight || getTargetFlightCode()).trim().toUpperCase();
+        const dObj = new Date(item.flight_date || "");
+        const isFuture = !isNaN(dObj.getTime()) && dObj > nowMidnight;
+        const rawAtd = isFuture || /scheduled/i.test(item.status || "") ? "" : (item.atd_hhmm || item.atd || "").trim();
+        const stdHhmm = toHHMM(item.std_hhmm || item.std).trim();
+        const atdHhmm = toHHMM(rawAtd).trim();
+
+        const norm = {
+          flight_number: fCode,
+          flight_date: (item.flight_date || "").trim(),
+          route: formatSector(item.route || ""),
+          aircraft: (item.aircraft || "").trim(),
+          registration: (item.registration || "").trim(),
+          std_hhmm: stdHhmm,
+          atd_hhmm: atdHhmm,
+          delay_hhmm: calcDelayHHMM(stdHhmm, atdHhmm)
+        };
+
+        const k = rowKey(norm);
+        if (!norm.flight_date && !norm.route && !norm.std_hhmm && !norm.atd_hhmm) continue;
+
+        if (map.has(k)) {
+          const prev = map.get(k);
+          if (rowSig(prev) !== rowSig(norm)) {
+            map.set(k, { ...prev, ...norm, _state: "updated" });
+            updated++;
+          } else {
+            unchanged++;
+          }
+        } else {
+          map.set(k, { ...norm, _id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, _state: "new" });
+          added++;
+        }
+      }
+
+      const finalRows = Array.from(map.values());
+      saveMasterRows(finalRows);
+      refreshUI();
+      if (!silent) {
+        mergeMsg.textContent = `Master table updated: ${added} new, ${updated} updated, ${unchanged} unchanged (${finalRows.length} total).`;
+      }
+    }
+
+    function splitCsvLine(line) {
+      const out = [];
+      let cur = "";
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+          else { inQuotes = !inQuotes; }
+        } else if (ch === "," && !inQuotes) {
+          out.push(cur.trim());
+          cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      out.push(cur.trim());
+      return out;
+    }
+
+    function parseCsvDepartureText(text) {
+      const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      if (!lines.length) return [];
+      const first = splitCsvLine(lines[0]).map((h) => h.toLowerCase());
+      const hasHeader = first.includes("flight_number") || first.includes("std_hhmm") || first.includes("std") || first.includes("flight");
+      const start = hasHeader ? 1 : 0;
+      const out = [];
+
+      for (let i = start; i < lines.length; i++) {
+        const cols = splitCsvLine(lines[i]);
+        if (!cols.length) continue;
+        if (hasHeader) {
+          const obj = {};
+          first.forEach((h, idx) => (obj[h] = cols[idx] || ""));
+          out.push({
+            flight_number: obj.flight_number || obj.flight || getTargetFlightCode(),
+            flight_date: obj.flight_date || obj.date || "",
+            route: formatSector(obj.route || obj.sector || ""),
+            aircraft: obj.aircraft || "",
+            registration: obj.registration || obj.reg || "",
+            std_hhmm: toHHMM(obj.std_hhmm || obj.std),
+            atd_hhmm: toHHMM(obj.atd_hhmm || obj.atd)
+          });
+        } else {
+          out.push({
+            flight_number: cols[0] || getTargetFlightCode(),
+            flight_date: cols[1] || "",
+            route: formatSector(cols[2] || ""),
+            aircraft: cols[3] || "",
+            registration: cols[4] || "",
+            std_hhmm: toHHMM(cols[5]),
+            atd_hhmm: toHHMM(cols[6])
+          });
+        }
+      }
+      return out;
+    }
+
+    function ingestText(raw) {
+      const trimmed = (raw || "").trim();
+      if (!trimmed) {
+        mergeMsg.textContent = "Nothing to merge.";
+        return;
+      }
+
+      try {
+        const obj = JSON.parse(trimmed);
+        if (obj && obj.type === "FR24_MASTER_BACKUP" && Array.isArray(obj.rows)) {
+          mergeIntoMaster(obj.rows, null, false);
+          return;
+        }
+        if (obj && (obj.type === "FR24_FULL_BACKUP" || obj.flights) && typeof obj.flights === "object") {
+          const allGroupedRows = [];
+          for (const [fCode, arr] of Object.entries(obj.flights)) {
+            if (Array.isArray(arr)) {
+              arr.forEach((item) => allGroupedRows.push({ ...item, flight_number: item.flight_number || fCode }));
+            }
+          }
+          mergeIntoMaster(allGroupedRows, null, false);
+          return;
+        }
+        if (obj && Array.isArray(obj.rows)) {
+          mergeIntoMaster(obj.rows, obj.flight, false);
+          return;
+        }
+        if (Array.isArray(obj)) {
+          mergeIntoMaster(obj, null, false);
+          return;
+        }
+      } catch {}
+
+      if (trimmed.includes(",")) {
+        const csvRows = parseCsvDepartureText(trimmed);
+        if (csvRows.length) {
+          mergeIntoMaster(csvRows, null, false);
+          return;
+        }
+      }
+
+      const lines = trimmed.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const parsed = lines.map((line) => {
+        const p = line.split("|").map((x) => x.trim());
+        const std = (p.find((x) => /^STD\s+/i.test(x)) || "").replace(/^STD\s+/i, "");
+        const atd = (p.find((x) => /^ATD\s+/i.test(x)) || "").replace(/^ATD\s+/i, "");
+        return {
+          flight_number: p[1] || getTargetFlightCode(),
+          flight_date: p[0] || "",
+          route: formatSector(p[2] || ""),
+          aircraft: p[3] || "",
+          registration: p[4] || "",
+          std_hhmm: toHHMM(std),
+          atd_hhmm: toHHMM(atd)
+        };
+      });
+      mergeIntoMaster(parsed, null, false);
+    }
+
+    function mergeFromBox() {
+      ingestText(document.getElementById("pasteBox").value);
+    }
+
+    function downloadFile(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    function exportFullBackup() {
+      const rows = loadMasterRows().map((r, idx) => getNormalizedRow(r, idx));
+      const uniqueFlights = Array.from(new Set(rows.map((r) => r.flight_number).filter(Boolean)));
+      const backupPayload = {
+        type: "FR24_MASTER_BACKUP",
+        exported_at: new Date().toISOString(),
+        flight_count: uniqueFlights.length,
+        total_rows: rows.length,
+        rows
+      };
+      downloadFile(
+        JSON.stringify(backupPayload, null, 2),
+        `FR24_MASTER_DEPARTURES_BACKUP_${new Date().toISOString().slice(0, 10)}.json`,
+        "application/json;charset=utf-8;"
+      );
+      mergeMsg.textContent = `Master backup exported: ${rows.length} rows across ${uniqueFlights.length} flight(s).`;
+    }
+
+    function exportCsv() {
+      const rows = getFilteredSortedRows();
+      const cols = ["flight_number", "flight_date", "route", "aircraft", "registration", "std_hhmm", "atd_hhmm", "delay_hhmm", "_state"];
+      const csv = [
+        cols.join(","),
+        ...rows.map((r) => cols.map((c) => '"' + String(r[c] ?? "").replace(/"/g, '""') + '"').join(","))
+      ].join("\n");
+      downloadFile(
+        csv,
+        `FR24_departures_${new Date().toISOString().slice(0, 10)}.csv`,
+        "text/csv;charset=utf-8;"
+      );
+      mergeMsg.textContent = `Exported ${rows.length} filtered rows as CSV.`;
+    }
+
+    function handleImportFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        ingestText(e.target.result);
+        event.target.value = "";
+      };
+      reader.readAsText(file);
+    }
+
+    window.addEventListener("message", (ev) => {
+      if (ev.data && ev.data.type === "FR24_FLIGHT_DEPARTURES" && Array.isArray(ev.data.rows)) {
+        if (ev.data.flight) {
+          flightInput.value = ev.data.flight;
+          updateScript();
+        }
+        mergeIntoMaster(ev.data.rows, ev.data.flight, false);
+      }
+    });
+
+    function matchesFilter(row, col) {
+      if (!col.sortType) return true;
+      const f = tableFilters[col.key] || { mode: "all", query: "" };
+      const raw = String(row[col.key] ?? "").trim();
+      const rawLower = raw.toLowerCase();
+      const q = (f.query || "").trim().toLowerCase();
+
+      if (col.type === "state") {
+        if (f.mode !== "all" && rawLower !== f.mode.toLowerCase()) return false;
+      } else if (col.type === "flight_multi") {
+        if (selectedFlights.size > 0 && !selectedFlights.has(raw.toUpperCase())) {
+          return false;
+        }
+        if (q) {
+          const tokens = q.split(/[\s,;]+/).filter(Boolean);
+          if (tokens.length > 0) {
+            const matchedAny = tokens.some((tok) => {
+              if (f.mode === "exact") return rawLower === tok;
+              if (f.mode === "starts") return rawLower.startsWith(tok);
+              return rawLower.includes(tok);
+            });
+            if (!matchedAny) return false;
+          }
+        }
+        return true;
+      } else if (col.type === "select") {
+        if (f.mode !== "all" && raw !== f.mode) return false;
+      } else if (col.type === "atd_hhmm") {
+        if (f.mode === "has_atd" && !raw) return false;
+        if (f.mode === "no_atd" && raw) return false;
+      } else if (col.type === "hhmm") {
+        if (f.mode === "four_digit" && !/^\d{4}$/.test(raw)) return false;
+      } else if (col.type === "date") {
+        if (f.mode === "exact_date" && q) {
+          const d1 = new Date(raw);
+          const d2 = new Date(q);
+          if (!isNaN(d1.getTime()) && !isNaN(d2.getTime())) {
+            if (d1.toISOString().slice(0, 10) !== d2.toISOString().slice(0, 10)) return false;
+          }
+        }
+      }
+
+      if (!q) return true;
+      if (f.mode === "exact") return rawLower === q;
+      if (f.mode === "starts") return rawLower.startsWith(q);
+      return rawLower.includes(q);
+    }
+
+    function getFilteredSortedRows() {
+      const rows = loadMasterRows().map((r, idx) => getNormalizedRow(r, idx));
+      const filtered = rows.filter((r) => DEP_COLUMNS.every((col) => matchesFilter(r, col)));
+
+      if (sortState.key && sortState.dir !== 0) {
+        const activeCol = DEP_COLUMNS.find((c) => c.key === sortState.key);
+        if (activeCol && activeCol.sortType) {
+          filtered.sort((a, b) => compareRowsByColumn(a, b, activeCol) * sortState.dir);
+        }
+      }
+      return filtered;
+    }
+
+    function renderFlightPills(rows) {
+      const bar = document.getElementById("flightPillsBar");
+      const counts = new Map();
+      for (const r of rows) {
+        const fn = (r.flight_number || "").trim().toUpperCase();
+        if (!fn) continue;
+        counts.set(fn, (counts.get(fn) || 0) + 1);
+      }
+
+      for (const sel of Array.from(selectedFlights)) {
+        if (!counts.has(sel)) selectedFlights.delete(sel);
+      }
+
+      const isAllActive = selectedFlights.size === 0;
+      const pills = [
+        `<button class="flight-pill ${isAllActive ? "active" : ""}" onclick="selectAllFlights()">All Flights (${rows.length})</button>`
+      ];
+
+      Array.from(counts.keys()).sort().forEach((fn) => {
+        const isActive = selectedFlights.has(fn);
+        pills.push(
+          `<button class="flight-pill ${isActive ? "active" : ""}" onclick="toggleFlightPill('${fn}')" title="Click to toggle ${fn} in multi-flight filter">${fn} (${counts.get(fn)})</button>`
+        );
+      });
+
+      bar.innerHTML = pills.join("");
+    }
+
+    function selectAllFlights() {
+      selectedFlights.clear();
+      refreshUI();
+    }
+
+    function toggleFlightPill(flightVal) {
+      const code = flightVal.toUpperCase();
+      if (selectedFlights.has(code)) {
+        selectedFlights.delete(code);
+      } else {
+        selectedFlights.add(code);
+      }
+      refreshUI();
+    }
+
+    function renderFilterRow(rows) {
+      const filterRow = document.getElementById("depFilterRow");
+      const aircraftList = Array.from(new Set(rows.map((r) => (r.aircraft || "").trim()).filter(Boolean))).sort();
+
+      filterRow.innerHTML = DEP_COLUMNS.map((col) => {
+        if (col.type === "action") return `<th></th>`;
+        const f = tableFilters[col.key] || { mode: "all", query: "" };
+        let selectHtml = "";
+        let inputHtml = "";
+
+        if (col.type === "state") {
+          selectHtml = `
+            <select onchange="setFilterMode('${col.key}', this.value)">
+              <option value="all" ${f.mode === "all" ? "selected" : ""}>All</option>
+              <option value="new" ${f.mode === "new" ? "selected" : ""}>new</option>
+              <option value="updated" ${f.mode === "updated" ? "selected" : ""}>updated</option>
+              <option value="unchanged" ${f.mode === "unchanged" ? "selected" : ""}>unchanged</option>
+            </select>
+          `;
+        } else if (col.type === "flight_multi") {
+          selectHtml = `
+            <select onchange="setFilterMode('${col.key}', this.value)">
+              <option value="all" ${f.mode === "all" ? "selected" : ""}>Any Match</option>
+              <option value="starts" ${f.mode === "starts" ? "selected" : ""}>Starts With</option>
+              <option value="exact" ${f.mode === "exact" ? "selected" : ""}>Exact Codes</option>
+            </select>
+          `;
+          inputHtml = `<input type="text" value="${f.query.replace(/"/g, "&quot;")}" placeholder="e.g. OV404, FZ563" oninput="setFilterQuery('${col.key}', this.value)" />`;
+        } else if (col.type === "select") {
+          selectHtml = `
+            <select onchange="setFilterMode('${col.key}', this.value)">
+              <option value="all" ${f.mode === "all" ? "selected" : ""}>All</option>
+              ${aircraftList.map((ac) => `<option value="${ac}" ${f.mode === ac ? "selected" : ""}>${ac}</option>`).join("")}
+            </select>
+          `;
+          inputHtml = `<input type="text" value="${f.query.replace(/"/g, "&quot;")}" placeholder="Type..." oninput="setFilterQuery('${col.key}', this.value)" />`;
+        } else if (col.type === "atd_hhmm") {
+          selectHtml = `
+            <select onchange="setFilterMode('${col.key}', this.value)">
+              <option value="all" ${f.mode === "all" ? "selected" : ""}>All</option>
+              <option value="has_atd" ${f.mode === "has_atd" ? "selected" : ""}>Departed</option>
+              <option value="no_atd" ${f.mode === "no_atd" ? "selected" : ""}>Pending</option>
+            </select>
+          `;
+          inputHtml = `<input type="text" value="${f.query.replace(/"/g, "&quot;")}" placeholder="HHMM" oninput="setFilterQuery('${col.key}', this.value)" />`;
+        } else if (col.type === "hhmm") {
+          selectHtml = `
+            <select onchange="setFilterMode('${col.key}', this.value)">
+              <option value="all" ${f.mode === "all" ? "selected" : ""}>Any</option>
+              <option value="four_digit" ${f.mode === "four_digit" ? "selected" : ""}>0000</option>
+            </select>
+          `;
+          inputHtml = `<input type="text" value="${f.query.replace(/"/g, "&quot;")}" placeholder="0000" oninput="setFilterQuery('${col.key}', this.value)" />`;
+        } else if (col.type === "date") {
+          selectHtml = `
+            <select onchange="setFilterMode('${col.key}', this.value)">
+              <option value="all" ${f.mode === "all" ? "selected" : ""}>Text</option>
+              <option value="exact_date" ${f.mode === "exact_date" ? "selected" : ""}>Date</option>
+            </select>
+          `;
+          inputHtml = `<input type="${f.mode === "exact_date" ? "date" : "text"}" value="${f.query.replace(/"/g, "&quot;")}" placeholder="Date..." oninput="setFilterQuery('${col.key}', this.value)" onchange="setFilterQuery('${col.key}', this.value)" />`;
+        } else {
+          selectHtml = `
+            <select onchange="setFilterMode('${col.key}', this.value)">
+              <option value="all" ${f.mode === "all" ? "selected" : ""}>Contains</option>
+              <option value="starts" ${f.mode === "starts" ? "selected" : ""}>Starts</option>
+              <option value="exact" ${f.mode === "exact" ? "selected" : ""}>Exact</option>
+            </select>
+          `;
+          inputHtml = `<input type="text" value="${f.query.replace(/"/g, "&quot;")}" placeholder="Filter..." oninput="setFilterQuery('${col.key}', this.value)" />`;
+        }
+
+        return `<th><div class="col-filter">${selectHtml}${inputHtml}</div></th>`;
+      }).join("");
+    }
+
+    function setFilterMode(key, mode) {
+      tableFilters[key].mode = mode;
+      refreshUI();
+    }
+
+    function setFilterQuery(key, query) {
+      tableFilters[key].query = query;
+      renderRows();
+    }
+
+    function resetTableFilters() {
+      selectedFlights.clear();
+      DEP_COLUMNS.forEach((c) => {
+        tableFilters[c.key] = { mode: "all", query: "" };
+      });
+      refreshUI();
+    }
+
+    function saveCellEdit(rowId, key, el) {
+      const rows = loadMasterRows().map((r, idx) => getNormalizedRow(r, idx));
+      const idx = rows.findIndex((r) => r._id === rowId);
+      if (idx === -1) return;
+
+      let newVal = (el.innerText || "").trim();
+      if (key === "flight_number") newVal = newVal.toUpperCase();
+      if (key === "route") newVal = formatSector(newVal);
+      if (key === "std_hhmm" || key === "atd_hhmm") newVal = toHHMM(newVal);
+
+      const prevDelay = rows[idx].delay_hhmm || "";
+      const nextStd = key === "std_hhmm" ? newVal : rows[idx].std_hhmm;
+      const nextAtd = key === "atd_hhmm" ? newVal : rows[idx].atd_hhmm;
+      const nextDelay = calcDelayHHMM(nextStd, nextAtd);
+
+      if (String(rows[idx][key] ?? "") !== newVal || prevDelay !== nextDelay) {
+        rows[idx][key] = newVal;
+        rows[idx].delay_hhmm = nextDelay;
+        rows[idx]._state = "updated";
+        saveMasterRows(rows);
+        refreshUI();
+        mergeMsg.textContent = `Updated ${rows[idx].flight_number} (${rows[idx].flight_date}) — ${key}.`;
+      } else {
+        el.innerText = rows[idx][key];
+      }
+    }
+
+    function deleteRowById(rowId) {
+      const rows = loadMasterRows().map((r, idx) => getNormalizedRow(r, idx));
+      const target = rows.find((r) => r._id === rowId);
+      const remaining = rows.filter((r) => r._id !== rowId);
+      saveMasterRows(remaining);
+      refreshUI();
+      if (target) {
+        mergeMsg.textContent = `Deleted row: ${target.flight_number} ${target.flight_date} (${target.route}).`;
+      }
+    }
+
+    function renderRows() {
+      const allRows = loadMasterRows();
+      const filtered = getFilteredSortedRows();
+      const tbody = document.getElementById("depTbody");
+      const sortColObj = sortState.key ? DEP_COLUMNS.find((c) => c.key === sortState.key) : null;
+      const sortLabel = sortColObj ? ` • ${sortColObj.label} (${sortState.dir === 1 ? "ASC" : "DESC"})` : "";
+      const activeFlightsLabel = selectedFlights.size > 0 ? ` • Selected: ${Array.from(selectedFlights).sort().join(", ")}` : "";
+      filterSummary.textContent = `Showing ${filtered.length} of ${allRows.length} total rows${activeFlightsLabel}${sortLabel}`;
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="${DEP_COLUMNS.length}" style="text-align:center; color: var(--muted); padding: 18px;">No departure rows match the active filters.</td></tr>`;
+        return;
+      }
+
+      const esc = (v) => String(v ?? "").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      tbody.innerHTML = filtered.map((r) => {
+        const st = r._state || "unchanged";
+        const cls = st === "new" ? "row-new" : st === "updated" ? "row-updated" : "";
+        const bCls = st === "new" ? "badge-new" : st === "updated" ? "badge-updated" : "badge-unchanged";
+        const sectorText = formatSector(r.route);
+        const delayText = calcDelayHHMM(r.std_hhmm, r.atd_hhmm);
+        return `
+          <tr class="${cls}">
+            <td><span class="badge ${bCls}">${st}</span></td>
+            <td class="editable-cell" contenteditable="true" onblur="saveCellEdit('${r._id}', 'flight_number', this)"><strong>${esc(r.flight_number)}</strong></td>
+            <td class="editable-cell" contenteditable="true" onblur="saveCellEdit('${r._id}', 'flight_date', this)">${esc(r.flight_date)}</td>
+            <td class="editable-cell" contenteditable="true" onblur="saveCellEdit('${r._id}', 'route', this)">${esc(sectorText)}</td>
+            <td class="editable-cell" contenteditable="true" onblur="saveCellEdit('${r._id}', 'aircraft', this)">${esc(r.aircraft)}</td>
+            <td class="editable-cell" contenteditable="true" onblur="saveCellEdit('${r._id}', 'registration', this)">${esc(r.registration)}</td>
+            <td class="editable-cell" contenteditable="true" onblur="saveCellEdit('${r._id}', 'std_hhmm', this)"><strong>${esc(r.std_hhmm)}</strong></td>
+            <td class="editable-cell" contenteditable="true" onblur="saveCellEdit('${r._id}', 'atd_hhmm', this)"><strong>${esc(r.atd_hhmm)}</strong></td>
+            <td><strong>${esc(delayText)}</strong></td>
+            <td><button class="btn-del" onclick="deleteRowById('${r._id}')" title="Delete row">🗑</button></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function refreshUI() {
+      const allRows = loadMasterRows().map((r, idx) => getNormalizedRow(r, idx));
+      renderFlightPills(allRows);
+      renderFilterRow(allRows);
+      renderRows();
+    }
+
+    async function copyForExcel() {
+      const rows = getFilteredSortedRows();
+      if (!rows.length) return;
+      const headers = ["Flight", "Date", "Sector", "Aircraft", "Reg", "STD_HHMM", "ATD_HHMM", "Delay"];
+      const tsv = [
+        headers.join("\t"),
+        ...rows.map((r) => [
+          r.flight_number, r.flight_date, formatSector(r.route), r.aircraft,
+          r.registration, r.std_hhmm, r.atd_hhmm, calcDelayHHMM(r.std_hhmm, r.atd_hhmm)
+        ].join("\t"))
+      ].join("\n");
+      await navigator.clipboard.writeText(tsv);
+      mergeMsg.textContent = `Copied ${rows.length} filtered rows for Excel!`;
+    }
+
+    function clearAllRows() {
+      localStorage.removeItem(MASTER_STORAGE_KEY);
+      selectedFlights.clear();
+      refreshUI();
+      mergeMsg.textContent = "Cleared all rows from the master table.";
+    }
+
+    flightInput.addEventListener("change", updateScript);
+    originFilter.addEventListener("change", updateScript);
+
+    migrateLegacyPerFlightTables();
+    renderHeaderRow();
+    updateScript();
+    refreshUI();
+  </script>
+</body>
+</html>
