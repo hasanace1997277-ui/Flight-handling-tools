@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LDM Generator | Multi-line Precision with JNG INT/DOM</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { 
+            font-family: 'Courier New', monospace; 
+            background: #0a0a0a; 
+            color: #00ff41; 
+            padding: 20px; 
+            margin: 0;
+        }
+        .container { 
+            max-width: 1400px; 
+            margin: auto; 
+            background: #161616; 
+            padding: 25px; 
+            border: 1px solid #333; 
+            border-radius: 6px; 
+            box-shadow: 0 0 20px rgba(0,255,65,0.05);
+        }
+        h1 {
+            margin-top: 0;
+            font-size: 1.5em;
+            text-align: center;
+            border-bottom: 1px solid #00ff41;
+            padding-bottom: 10px;
+            color: #fff;
+            text-shadow: 0 0 5px #00ff41;
+        }
+        .grid-3 { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); 
+            gap: 15px; 
+        }
+        textarea { 
+            width: 100%; 
+            height: 280px; 
+            background: #000; 
+            color: #00ff41; 
+            border: 1px solid #00ff41; 
+            padding: 12px; 
+            font-family: 'Courier New', monospace;
+            font-size: 12px; 
+            line-height: 1.4; 
+            resize: vertical;
+            border-radius: 4px;
+        }
+        textarea:focus {
+            outline: none;
+            box-shadow: 0 0 8px rgba(0, 255, 65, 0.4);
+        }
+        .controls { 
+            margin-top: 20px; 
+            display: flex; 
+            flex-wrap: wrap;
+            gap: 12px; 
+            align-items: center; 
+        }
+        button { 
+            flex-grow: 1; 
+            padding: 15px; 
+            background: #00ff41; 
+            color: #000; 
+            font-weight: bold; 
+            border: none; 
+            cursor: pointer; 
+            text-transform: uppercase; 
+            font-size: 1.05em; 
+            font-family: 'Courier New', monospace;
+            border-radius: 4px;
+            transition: all 0.2s ease;
+        }
+        button:hover { 
+            background: #fff; 
+            color: #000; 
+            box-shadow: 0 0 15px #fff;
+        }
+        .btn-secondary {
+            flex-grow: 0;
+            padding: 15px 20px;
+            background: #102614;
+            color: #00ff41;
+            border: 1px solid #00ff41;
+            font-size: 0.95em;
+        }
+        .btn-secondary:hover {
+            background: #00ff41;
+            color: #000;
+        }
+        .all-econ-toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #102614;
+            border: 1px solid #00ff41;
+            padding: 13px 16px;
+            border-radius: 4px;
+            color: #fff;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            user-select: none;
+        }
+        .all-econ-toggle input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            accent-color: #00ff41;
+            cursor: pointer;
+        }
+        .j-class-field.hidden-j {
+            display: none;
+        }
+        .mismatch-warning {
+            margin-top: 15px;
+            background: #2b0c0c;
+            border: 2px solid #ff4141;
+            color: #ff9999;
+            padding: 12px 16px;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: bold;
+            display: none;
+            line-height: 1.5;
+        }
+        .mismatch-warning strong {
+            color: #ff4141;
+        }
+        .save-bar {
+            margin-top: 15px;
+            background: #111612;
+            border: 1px solid #2b4c32;
+            padding: 12px 16px;
+            border-radius: 4px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+        .save-bar input, .save-bar select {
+            background: #000;
+            border: 1px solid #00ff41;
+            color: #00ff41;
+            padding: 8px 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            border-radius: 4px;
+        }
+        .save-bar input.name-input {
+            min-width: 190px;
+        }
+        .save-bar input.date-input {
+            width: 125px;
+            text-align: center;
+        }
+        .save-bar select {
+            min-width: 240px;
+        }
+        .save-status {
+            font-size: 12px;
+            color: #88cc99;
+            margin-left: auto;
+        }
+        label { 
+            color: #888; 
+            font-size: 11px; 
+            margin-bottom: 6px; 
+            display: block; 
+            font-weight: bold; 
+            letter-spacing: 0.5px;
+        }
+        
+        /* MANUAL ADJUSTMENT PANEL */
+        .manual-editor {
+            margin-top: 20px;
+            background: #0d1a0e;
+            border: 1px solid #00ff41;
+            padding: 15px 20px;
+            border-radius: 4px;
+            display: none;
+        }
+        .manual-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            cursor: pointer;
+            user-select: none;
+        }
+        .manual-editor h3 {
+            margin: 0;
+            font-size: 13px;
+            color: #fff;
+            letter-spacing: 1px;
+        }
+        .btn-toggle {
+            flex-grow: 0;
+            padding: 6px 12px;
+            background: #143319;
+            color: #00ff41;
+            border: 1px solid #00ff41;
+            font-size: 11px;
+            text-transform: uppercase;
+            border-radius: 4px;
+        }
+        .btn-toggle:hover {
+            background: #00ff41;
+            color: #000;
+            box-shadow: none;
+        }
+        .manual-body {
+            margin-top: 14px;
+            display: none;
+        }
+        .manual-body.expanded {
+            display: block;
+        }
+        .editor-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+        .editor-note {
+            margin-top: 10px;
+            font-size: 11px;
+            color: #88cc99;
+        }
+        .pax-input-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #fff;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        .pax-input-group input {
+            width: 80px;
+            background: #000;
+            border: 1px solid #00ff41;
+            color: #00ff41;
+            padding: 6px 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 15px;
+            font-weight: bold;
+            border-radius: 4px;
+            text-align: center;
+        }
+        .pax-input-group input.load-input {
+            width: 110px;
+        }
+        .pax-input-group input:focus {
+            outline: none;
+            background: #111;
+            box-shadow: 0 0 5px #00ff41;
+        }
+
+        .results-wrapper {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        @media (max-width: 900px) {
+            .results-wrapper {
+                grid-template-columns: 1fr;
+            }
+        }
+        .output-box { 
+            background: #000; 
+            padding: 20px; 
+            border: 2px solid #00ff41; 
+            white-space: pre-wrap; 
+            font-size: 1.3em; 
+            border-radius: 4px;
+            display: none;
+            line-height: 1.6;
+        }
+        .table-box {
+            background: #000;
+            padding: 15px;
+            border: 1px solid #333;
+            border-radius: 4px;
+            display: none;
+            overflow-x: auto;
+        }
+        .table-box h3 {
+            margin-top: 0;
+            font-size: 14px;
+            color: #fff;
+            border-bottom: 1px dashed #444;
+            padding-bottom: 8px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            text-align: left;
+        }
+        th, td {
+            padding: 8px;
+            border-bottom: 1px solid #222;
+        }
+        th {
+            color: #888;
+            border-bottom: 1px solid #00ff41;
+        }
+        .status-inc {
+            color: #00ff41;
+            font-weight: bold;
+        }
+        .status-exc {
+            color: #ff4141;
+        }
+        .flight-info-banner {
+            background: #1f241f;
+            border: 1px solid #00ff41;
+            padding: 10px 15px;
+            margin-bottom: 15px;
+            font-size: 13px;
+            display: flex;
+            justify-content: space-between;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>LDM GENERATOR WITH CONNECTING PAX PARSER</h1>
+
+    <div class="grid-3">
+        <div>
+            <label>1. PASTE ARRIVAL LDM (DTR - OPTIONAL)</label>
+            <textarea id="arrivalLDM" placeholder="Paste Arrival LDM here (or leave blank to enter DTR PAX & DTR Cargo manually)..."></textarea>
+        </div>
+        <div>
+            <label>2. PASTE DEPARTURE LOADSHEET (TTL/JNG - OPTIONAL)</label>
+            <textarea id="depLoadsheet" placeholder="Paste Departure Loadsheet here (or leave blank to enter PLU/PLUN, TTL PAX & JNG Cargo manually)..."></textarea>
+        </div>
+        <div>
+            <label>3. CONNECTING PASSENGER INFO (OPTIONAL)</label>
+            <textarea id="connPaxInfo" placeholder="Paste Connecting Passenger list here...&#10;e.g.&#10;BANGKOK SUVARN TH 388 / 1105 17&#10;DAMMAM SA 349 / 800 10&#10;DUBAI AE EK 583 / 1"></textarea>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button onclick="autoGenerate()">SCAN & GENERATE LDM</button>
+        <label class="all-econ-toggle" for="allEconomyCheckbox">
+            <input type="checkbox" id="allEconomyCheckbox" onchange="onAllEconomyChange()">
+            <span>ALL ECONOMY (NO J CLASS)</span>
+        </label>
+    </div>
+
+    <!-- FLIGHT NUMBER MISMATCH WARNING -->
+    <div id="mismatchWarning" class="mismatch-warning"></div>
+
+    <!-- SAVE & LOAD BAR FOR PARTICULAR LDM -->
+    <div class="save-bar">
+        <label style="margin:0; color:#fff;">LDM NAME:</label>
+        <input type="text" id="ldmRecordName" class="name-input" placeholder="e.g. BG0128">
+        <label style="margin:0; color:#fff;">DATE:</label>
+        <input type="text" id="ldmRecordDate" class="date-input" placeholder="e.g. 04DEC26">
+        <button type="button" class="btn-secondary" onclick="saveParticularLDM()">SAVE LDM</button>
+        <select id="savedLdmSelect">
+            <option value="">-- Select Saved LDM --</option>
+        </select>
+        <button type="button" class="btn-secondary" onclick="loadParticularLDM()">LOAD LDM</button>
+        <button type="button" class="btn-secondary" onclick="deleteParticularLDM()">DELETE</button>
+        <span id="saveStatus" class="save-status"></span>
+    </div>
+
+    <!-- COLLAPSIBLE MANUAL ADJUSTMENT CONTROL PANEL (ORDERED TO MATCH LDM OUTPUT) -->
+    <div id="manualEditor" class="manual-editor">
+        <div class="manual-header" onclick="toggleManualEditor()">
+            <h3>QUICK MANUAL ENTRY & AUTO-BALANCING (MATCHES LDM LINE ORDER)</h3>
+            <button type="button" id="manualToggleBtn" class="btn-toggle" onclick="event.stopPropagation(); toggleManualEditor()">EXPAND</button>
+        </div>
+        <div id="manualBody" class="manual-body">
+            <div class="editor-grid">
+                <div>
+                    <label>1. PLU / PLUN (PLA = PLU + PLUN)</label>
+                    <div class="pax-input-group">
+                        <input type="number" id="pluInput" class="load-input" min="0" oninput="onLoadEdit()" onblur="syncAllFields()"> /
+                        <input type="number" id="plunInput" class="load-input" min="0" oninput="onLoadEdit()" onblur="syncAllFields()">
+                    </div>
+                </div>
+                <div>
+                    <label>2. TTL PAX (<span class="j-class-field">J / </span>Y / INF)</label>
+                    <div class="pax-input-group">
+                        <input type="number" id="ttlJ" class="j-class-field" min="0" oninput="onPaxEdit('TTL', 'J')" onblur="syncAllFields()"> <span class="j-class-field">/</span>
+                        <input type="number" id="ttlY" min="0" oninput="onPaxEdit('TTL', 'Y')" onblur="syncAllFields()"> +
+                        <input type="number" id="ttlI" min="0" oninput="onPaxEdit('TTL', 'I')" onblur="syncAllFields()">
+                    </div>
+                </div>
+                <div>
+                    <label>3. DTR PAX (<span class="j-class-field">J / </span>Y / INF)</label>
+                    <div class="pax-input-group">
+                        <input type="number" id="dtrJ" class="j-class-field" min="0" oninput="onPaxEdit('DTR', 'J')" onblur="syncAllFields()"> <span class="j-class-field">/</span>
+                        <input type="number" id="dtrY" min="0" oninput="onPaxEdit('DTR', 'Y')" onblur="syncAllFields()"> +
+                        <input type="number" id="dtrI" min="0" oninput="onPaxEdit('DTR', 'I')" onblur="syncAllFields()">
+                    </div>
+                </div>
+                <div id="evenFlightJngGroup">
+                    <div style="margin-bottom:14px;">
+                        <label>4. JNG INT (<span class="j-class-field">J / </span>Y / INF)</label>
+                        <div class="pax-input-group">
+                            <input type="number" id="intJ" class="j-class-field" min="0" oninput="onPaxEdit('INT', 'J')" onblur="syncAllFields()"> <span class="j-class-field">/</span>
+                            <input type="number" id="intY" min="0" oninput="onPaxEdit('INT', 'Y')" onblur="syncAllFields()"> +
+                            <input type="number" id="intI" min="0" oninput="onPaxEdit('INT', 'I')" onblur="syncAllFields()">
+                        </div>
+                    </div>
+                    <div>
+                        <label>5. JNG DOM (<span class="j-class-field">J / </span>Y / INF)</label>
+                        <div class="pax-input-group">
+                            <input type="number" id="domJ" class="j-class-field" min="0" oninput="onPaxEdit('DOM', 'J')" onblur="syncAllFields()"> <span class="j-class-field">/</span>
+                            <input type="number" id="domY" min="0" oninput="onPaxEdit('DOM', 'Y')" onblur="syncAllFields()"> +
+                            <input type="number" id="domI" min="0" oninput="onPaxEdit('DOM', 'I')" onblur="syncAllFields()">
+                        </div>
+                    </div>
+                </div>
+                <div id="oddFlightJngGroup" style="display:none;">
+                    <label>4. JNG PAX (<span class="j-class-field">J / </span>Y / INF)</label>
+                    <div class="pax-input-group">
+                        <input type="number" id="jngJ" class="j-class-field" min="0" oninput="onPaxEdit('JNG', 'J')" onblur="syncAllFields()"> <span class="j-class-field">/</span>
+                        <input type="number" id="jngY" min="0" oninput="onPaxEdit('JNG', 'Y')" onblur="syncAllFields()"> +
+                        <input type="number" id="jngI" min="0" oninput="onPaxEdit('JNG', 'I')" onblur="syncAllFields()">
+                    </div>
+                </div>
+                <div>
+                    <label>6. DTR CARGO (C)</label>
+                    <div class="pax-input-group">
+                        <input type="number" id="dtrCInput" min="0" oninput="onCargoEdit('DTR')" onblur="syncAllFields()">
+                    </div>
+                </div>
+                <div>
+                    <label>7. JNG CARGO (C)</label>
+                    <div class="pax-input-group">
+                        <input type="number" id="jngCInput" min="0" oninput="onCargoEdit('JNG')" onblur="syncAllFields()">
+                    </div>
+                </div>
+            </div>
+            <div class="editor-note">
+                * Even flights show JNG INT and JNG DOM; odd flights show JNG PAX only. Increasing TTL PAX (J/Y) by 1 adds 75 to PLU and subtracts 75 from PLUN (floored at 0); increasing TTL PAX (INF) by 1 adds 10 to PLU and subtracts 10 from PLUN.
+            </div>
+        </div>
+    </div>
+
+    <div class="results-wrapper">
+        <div>
+            <div id="output" class="output-box"></div>
+        </div>
+        <div>
+            <div id="tableContainer" class="table-box">
+                <div id="flightBanner" class="flight-info-banner"></div>
+                <h3>CONNECTING PASSENGERS BREAKDOWN TABLE</h3>
+                <table id="connTable">
+                    <thead>
+                        <tr>
+                            <th>DEST</th>
+                            <th>ISO</th>
+                            <th>FLT</th>
+                            <th>PAX</th>
+                            <th>STATUS & REASON</th>
+                        </tr>
+                    </thead>
+                    <tbody id="connTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const ALLOWED_ISO = ["SA", "OM", "IT", "GB", "CA", "AE", "KW", "QA"];
+    const STORAGE_KEY = "ldm_saved_records_v2";
+    let manualEditorExpanded = false;
+
+    // Global state to manage live passenger, load, and cargo adjustments
+    let currentData = {
+        pla: 0, plu: 0, plun: 0,
+        ttlJ: 0, ttlY: 0, ttlI: 0,
+        dtrJ: 0, dtrY: 0, dtrI: 0,
+        jngJ: 0, jngY: 0, jngI: 0,
+        intJ: 0, intY: 0, intI: 0,
+        domJ: 0, domY: 0, domI: 0,
+        totalIntPax: 0, totalDomPax: 0,
+        dtrC: 0, jngC: 0,
+        isEvenFlight: false,
+        allEconomy: false,
+        flightNum: null,
+        flightCode: "",
+        loadsheetDate: ""
+    };
+
+    function applyFlightParityEditorVisibility() {
+        const evenGroup = document.getElementById('evenFlightJngGroup');
+        const oddGroup = document.getElementById('oddFlightJngGroup');
+        if (currentData.isEvenFlight) {
+            evenGroup.style.display = 'block';
+            oddGroup.style.display = 'none';
+        } else {
+            evenGroup.style.display = 'none';
+            oddGroup.style.display = 'block';
+        }
+    }
+
+    function applyAllEconomyVisibility() {
+        const els = document.querySelectorAll('.j-class-field');
+        for (let i = 0; i < els.length; i++) {
+            if (currentData.allEconomy) {
+                els[i].classList.add('hidden-j');
+            } else {
+                els[i].classList.remove('hidden-j');
+            }
+        }
+    }
+
+    function onAllEconomyChange() {
+        const checked = document.getElementById('allEconomyCheckbox').checked;
+        currentData.allEconomy = checked;
+        if (checked) {
+            currentData.ttlJ = 0;
+            currentData.dtrJ = 0;
+            currentData.jngJ = 0;
+            currentData.intJ = 0;
+            currentData.domJ = 0;
+            recalculateJngFromTotals();
+        }
+        applyAllEconomyVisibility();
+        syncAllFields();
+        renderFlightBanner();
+        if (document.getElementById('output').style.display === 'block') {
+            updateDisplay();
+        }
+    }
+
+    function setManualEditorState(expanded) {
+        manualEditorExpanded = !!expanded;
+        const body = document.getElementById('manualBody');
+        const btn = document.getElementById('manualToggleBtn');
+        if (manualEditorExpanded) {
+            body.classList.add('expanded');
+            btn.innerText = 'COLLAPSE';
+        } else {
+            body.classList.remove('expanded');
+            btn.innerText = 'EXPAND';
+        }
+    }
+
+    function toggleManualEditor() {
+        setManualEditorState(!manualEditorExpanded);
+    }
+
+    function pad(num) {
+        let n = parseInt(num) || 0;
+        return n.toString().padStart(2, '0');
+    }
+
+    function formatPaxLine(label, jVal, yVal, iVal) {
+        if (currentData.allEconomy) {
+            return `${label}: ${pad(yVal)}+${pad(iVal)}`;
+        }
+        return `${label}: ${pad(jVal)}/${pad(yVal)}+${pad(iVal)}`;
+    }
+
+    function extractFlightFromDepLoadsheet(depText) {
+        if (!depText || !depText.trim()) return null;
+        const fltMatch = depText.match(/\b([A-Z]{2,3})0*(\d+)(?:\/\d{2})?\b/);
+        if (fltMatch) {
+            const num = parseInt(fltMatch[2], 10);
+            return { num, code: `${fltMatch[1]}${num}` };
+        }
+        return null;
+    }
+
+    function extractFlightFromConnInfo(connText) {
+        if (!connText || !connText.trim()) return null;
+        const headerMatch = connText.match(/FLT[\s\-–]*([A-Z]{2,3})?\s*0*(\d+)/i);
+        if (headerMatch) {
+            const prefix = headerMatch[1] ? headerMatch[1].toUpperCase() : "BG";
+            const num = parseInt(headerMatch[2], 10);
+            return { num, code: `${prefix}${num}` };
+        }
+        const fltMatch = connText.match(/\b([A-Z]{2,3})\s*0*(\d+)\b/i);
+        if (fltMatch) {
+            const prefix = fltMatch[1].toUpperCase();
+            const num = parseInt(fltMatch[2], 10);
+            return { num, code: `${prefix}${num}` };
+        }
+        return null;
+    }
+
+    function checkFlightMismatch(arrText, depText, connText) {
+        const arrNum = extractFlightNumberFromArrival(arrText);
+        const depInfo = extractFlightFromDepLoadsheet(depText);
+        const connInfo = extractFlightFromConnInfo(connText);
+
+        const detected = [];
+        if (arrNum !== null) detected.push({ source: "1. ARRIVAL LDM", num: arrNum, label: `BG${arrNum}` });
+        if (depInfo !== null) detected.push({ source: "2. DEPARTURE LOADSHEET", num: depInfo.num, label: depInfo.code });
+        if (connInfo !== null) detected.push({ source: "3. CONNECTING PAX INFO", num: connInfo.num, label: connInfo.code });
+
+        const warningEl = document.getElementById('mismatchWarning');
+        if (detected.length < 2) {
+            warningEl.style.display = 'none';
+            warningEl.innerHTML = '';
+            return;
+        }
+
+        const uniqueNums = [];
+        detected.forEach(item => {
+            if (uniqueNums.indexOf(item.num) === -1) uniqueNums.push(item.num);
+        });
+
+        if (uniqueNums.length > 1) {
+            const breakdown = detected.map(d => `${d.source}: <u>${d.label}</u>`).join(" &nbsp;|&nbsp; ");
+            warningEl.innerHTML = `<strong>⚠ FLIGHT NUMBER MISMATCH DETECTED:</strong> Input fields do not share the same flight number.<br>${breakdown}`;
+            warningEl.style.display = 'block';
+        } else {
+            warningEl.style.display = 'none';
+            warningEl.innerHTML = '';
+        }
+    }
+
+    function extractLoadsheetMeta(depText, arrText) {
+        let dateStr = "";
+        let flightCode = "";
+        let flightNum = null;
+
+        const dateMatch = depText.match(/\b(\d{2}[A-Z]{3}\d{2})\b/);
+        if (dateMatch) {
+            dateStr = dateMatch[1];
+        }
+
+        const depInfo = extractFlightFromDepLoadsheet(depText);
+        if (depInfo !== null) {
+            flightNum = depInfo.num;
+            flightCode = depInfo.code;
+        }
+
+        if (flightNum === null) {
+            flightNum = extractFlightNumberFromArrival(arrText);
+            if (flightNum !== null && !flightCode) {
+                flightCode = `BG${flightNum}`;
+            }
+        }
+
+        return { dateStr, flightCode, flightNum };
+    }
+
+    function extractFlightNumberFromArrival(text) {
+        if (!text) return null;
+        const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+        let targetLine = lines[1] || lines[0] || "";
+        
+        const match = targetLine.match(/([A-Z0-9]{2,3})\s*(\d+)/i);
+        if (match) {
+            return parseInt(match[2], 10);
+        }
+        
+        const fallbackMatch = text.match(/(?:BG|LDM\n[A-Z0-9]{2,3})\s*(\d+)/i);
+        if (fallbackMatch) {
+            return parseInt(fallbackMatch[1], 10);
+        }
+
+        return null;
+    }
+
+    function parseConnectingPax(text) {
+        const lines = text.split('\n');
+        const parsedRows = [];
+        let totalIntPax = 0;
+
+        const lineRegex = /^\s*([A-Z\s]+?)\s+([A-Z]{2})\s+(([A-Z0-9]{2,3})\s+)?(\d+)\s+([\/\w\s]*?)\s+(\d+)\s*$/i;
+
+        lines.forEach(line => {
+            const trimmed = line.trim();
+            if (!trimmed) return;
+
+            if (trimmed.includes('CONNECTING PASSENGER') || 
+                trimmed.includes('DESTINATION') || 
+                trimmed.includes('TOTAL LCL') || 
+                trimmed.includes('FLT-BG')) {
+                return;
+            }
+
+            const match = trimmed.match(lineRegex);
+            if (match) {
+                const dest = match[1].trim();
+                const iso = match[2].trim().toUpperCase();
+                const middleCode = match[3] ? match[3].trim() : "";
+                const flightNum = match[5].trim();
+                const paxCount = parseInt(match[7], 10) || 0;
+
+                let isIncluded = false;
+                let reason = "";
+
+                if (!ALLOWED_ISO.includes(iso)) {
+                    reason = `ISO '${iso}' not in allowed list`;
+                } else if (middleCode.length > 0) {
+                    reason = `Excluded: Code '${middleCode}' between ISO & Flight`;
+                } else {
+                    isIncluded = true;
+                    reason = "Included in JNG INT";
+                    totalIntPax += paxCount;
+                }
+
+                parsedRows.push({
+                    dest,
+                    iso,
+                    flt: flightNum,
+                    pax: paxCount,
+                    isIncluded,
+                    reason
+                });
+            }
+        });
+
+        return { parsedRows, totalIntPax };
+    }
+
+    function recalculateJngFromTotals() {
+        if (currentData.allEconomy) {
+            currentData.ttlJ = 0;
+            currentData.dtrJ = 0;
+            currentData.intJ = 0;
+            currentData.domJ = 0;
+        }
+        currentData.jngJ = currentData.allEconomy ? 0 : Math.max(0, currentData.ttlJ - currentData.dtrJ);
+        currentData.jngY = Math.max(0, currentData.ttlY - currentData.dtrY);
+        currentData.jngI = Math.max(0, currentData.ttlI - currentData.dtrI);
+
+        currentData.intJ = Math.max(0, Math.min(currentData.intJ, currentData.jngJ));
+        currentData.intY = Math.max(0, Math.min(currentData.intY, currentData.jngY));
+        currentData.intI = Math.max(0, Math.min(currentData.intI, currentData.jngI));
+
+        currentData.domJ = Math.max(0, currentData.jngJ - currentData.intJ);
+        currentData.domY = Math.max(0, currentData.jngY - currentData.intY);
+        currentData.domI = Math.max(0, currentData.jngI - currentData.intI);
+
+        currentData.totalIntPax = currentData.intJ + currentData.intY;
+        currentData.totalDomPax = currentData.domJ + currentData.domY;
+    }
+
+    function applyTtlLoadDelta(deltaPax, weightPerPax) {
+        if (deltaPax > 0) {
+            const addWeight = deltaPax * weightPerPax;
+            currentData.plu = Math.max(0, currentData.plu + addWeight);
+            currentData.plun = Math.max(0, currentData.plun - addWeight);
+            currentData.pla = currentData.plu + currentData.plun;
+        }
+    }
+
+    function renderFlightBanner() {
+        const banner = document.getElementById('flightBanner');
+        const flightNum = currentData.flightNum;
+        const dateLabel = currentData.loadsheetDate ? ` | DATE: ${currentData.loadsheetDate}` : "";
+        const econLabel = currentData.allEconomy ? " | ALL ECON" : "";
+        let statusMsg = flightNum !== null 
+            ? `FLIGHT NO: BG${flightNum}${dateLabel}${econLabel} (${currentData.isEvenFlight ? 'EVEN - JNG INT/DOM DISPLAYED' : 'ODD - JNG PAX ONLY'})`
+            : `FLIGHT NO: NOT DETECTED${dateLabel}${econLabel}`;
+        banner.innerHTML = `<span>${statusMsg}</span><span>INT PAX: ${currentData.totalIntPax} | DOM PAX: ${currentData.totalDomPax}</span>`;
+    }
+
+    function autoGenerate() {
+        const arrival = document.getElementById('arrivalLDM').value.toUpperCase();
+        const departure = document.getElementById('depLoadsheet').value.toUpperCase();
+        const connText = document.getElementById('connPaxInfo').value;
+
+        checkFlightMismatch(arrival, departure, connText);
+
+        const meta = extractLoadsheetMeta(departure, arrival);
+        currentData.flightNum = meta.flightNum;
+        currentData.flightCode = meta.flightCode;
+        currentData.loadsheetDate = meta.dateStr;
+        currentData.isEvenFlight = (meta.flightNum !== null) ? (meta.flightNum % 2 === 0) : false;
+
+        currentData.plu = parseInt((departure.match(/TOTAL\s+TRAFFIC\s+LOAD\s+(\d+)/i) || [0,0])[1]);
+        currentData.plun = parseInt((departure.match(/UNDERLOAD\s+BEFORE\s+LMC\s+(\d+)/i) || [0,0])[1]);
+        currentData.pla = currentData.plu + currentData.plun;
+
+        function getInfant(text, isArrival) {
+            const pattern = isArrival ? /-(?!CGP)[A-Z]{3}\.(\d+\/\d+\/\d+(?:\/\d+)?)/ : /-[A-Z]{3}\.(\d+\/\d+\/\d+(?:\/\d+)?)/;
+            const match = text.match(pattern);
+            if (match) {
+                const parts = match[1].split('/');
+                return parseInt(parts[parts.length - 1]) || 0; 
+            }
+            return 0;
+        }
+
+        function getPax(text, isArrival) {
+            const pattern = isArrival ? /-(?!CGP)[A-Z]{3}[\s\S]*?\.PAX\/(\d+)\/(\d+)/ : /\.PAX\/(\d+)\/(\d+)/;
+            const match = text.match(pattern);
+            return match ? [parseInt(match[1]) || 0, parseInt(match[2]) || 0] : [0, 0];
+        }
+
+        const ttlPax = getPax(departure, false);
+        currentData.ttlJ = currentData.allEconomy ? 0 : ttlPax[0];
+        currentData.ttlY = ttlPax[1];
+        currentData.ttlI = getInfant(departure, false);
+
+        const dtrPax = getPax(arrival, true);
+        currentData.dtrJ = currentData.allEconomy ? 0 : dtrPax[0];
+        currentData.dtrY = dtrPax[1];
+        currentData.dtrI = getInfant(arrival, true);
+
+        const dtrCargoMatch = arrival.match(/(?!CGP)[A-Z]{3}\s+C\s+(\d+)/);
+        currentData.dtrC = dtrCargoMatch ? parseInt(dtrCargoMatch[1]) : 0;
+
+        const jngCargoMatch = departure.match(/SI\s+[A-Z]{3}\s+C\s+(\d+)/);
+        currentData.jngC = jngCargoMatch ? parseInt(jngCargoMatch[1]) : 0;
+
+        const { parsedRows, totalIntPax } = parseConnectingPax(connText);
+
+        currentData.jngJ = currentData.allEconomy ? 0 : Math.max(0, currentData.ttlJ - currentData.dtrJ);
+        currentData.jngY = Math.max(0, currentData.ttlY - currentData.dtrY);
+        currentData.jngI = Math.max(0, currentData.ttlI - currentData.dtrI);
+
+        currentData.intJ = 0;
+        currentData.intY = Math.max(0, Math.min(totalIntPax, currentData.jngY));
+        currentData.intI = 0;
+
+        currentData.domJ = currentData.allEconomy ? 0 : Math.max(0, currentData.jngJ - currentData.intJ);
+        currentData.domY = Math.max(0, currentData.jngY - currentData.intY);
+        currentData.domI = Math.max(0, currentData.jngI - currentData.intI);
+
+        currentData.totalIntPax = currentData.intJ + currentData.intY;
+        currentData.totalDomPax = currentData.domJ + currentData.domY;
+
+        const nameInput = document.getElementById('ldmRecordName');
+        const dateInput = document.getElementById('ldmRecordDate');
+        if (currentData.flightCode) {
+            nameInput.value = currentData.flightCode;
+        } else if (currentData.flightNum !== null) {
+            nameInput.value = `BG${currentData.flightNum}`;
+        }
+        if (currentData.loadsheetDate) {
+            dateInput.value = currentData.loadsheetDate;
+        }
+
+        const tbody = document.getElementById('connTableBody');
+        tbody.innerHTML = '';
+
+        if (parsedRows.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#666;">No connecting passenger data parsed (you can manually enter JNG INT below)</td></tr>`;
+        } else {
+            parsedRows.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${row.dest}</td>
+                    <td>${row.iso}</td>
+                    <td>${row.flt}</td>
+                    <td>${row.pax}</td>
+                    <td class="${row.isIncluded ? 'status-inc' : 'status-exc'}">${row.isIncluded ? '✓ ' : '✗ '}${row.reason}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        applyFlightParityEditorVisibility();
+        applyAllEconomyVisibility();
+        renderFlightBanner();
+        syncAllFields();
+        updateDisplay();
+
+        document.getElementById('manualEditor').style.display = 'block';
+        document.getElementById('tableContainer').style.display = 'block';
+    }
+
+    function syncAllFields() {
+        document.getElementById('allEconomyCheckbox').checked = !!currentData.allEconomy;
+        document.getElementById('pluInput').value = currentData.plu;
+        document.getElementById('plunInput').value = currentData.plun;
+
+        document.getElementById('ttlJ').value = currentData.ttlJ;
+        document.getElementById('ttlY').value = currentData.ttlY;
+        document.getElementById('ttlI').value = currentData.ttlI;
+
+        document.getElementById('dtrJ').value = currentData.dtrJ;
+        document.getElementById('dtrY').value = currentData.dtrY;
+        document.getElementById('dtrI').value = currentData.dtrI;
+
+        document.getElementById('intJ').value = currentData.intJ;
+        document.getElementById('intY').value = currentData.intY;
+        document.getElementById('intI').value = currentData.intI;
+
+        document.getElementById('domJ').value = currentData.domJ;
+        document.getElementById('domY').value = currentData.domY;
+        document.getElementById('domI').value = currentData.domI;
+
+        document.getElementById('jngJ').value = currentData.jngJ;
+        document.getElementById('jngY').value = currentData.jngY;
+        document.getElementById('jngI').value = currentData.jngI;
+
+        document.getElementById('dtrCInput').value = currentData.dtrC;
+        document.getElementById('jngCInput').value = currentData.jngC;
+    }
+
+    function syncLiveInputFields() {
+        const active = document.activeElement;
+        if (active !== document.getElementById('pluInput')) document.getElementById('pluInput').value = currentData.plu;
+        if (active !== document.getElementById('plunInput')) document.getElementById('plunInput').value = currentData.plun;
+
+        if (active !== document.getElementById('ttlJ')) document.getElementById('ttlJ').value = currentData.ttlJ;
+        if (active !== document.getElementById('ttlY')) document.getElementById('ttlY').value = currentData.ttlY;
+        if (active !== document.getElementById('ttlI')) document.getElementById('ttlI').value = currentData.ttlI;
+
+        if (active !== document.getElementById('dtrJ')) document.getElementById('dtrJ').value = currentData.dtrJ;
+        if (active !== document.getElementById('dtrY')) document.getElementById('dtrY').value = currentData.dtrY;
+        if (active !== document.getElementById('dtrI')) document.getElementById('dtrI').value = currentData.dtrI;
+
+        if (active !== document.getElementById('intJ')) document.getElementById('intJ').value = currentData.intJ;
+        if (active !== document.getElementById('intY')) document.getElementById('intY').value = currentData.intY;
+        if (active !== document.getElementById('intI')) document.getElementById('intI').value = currentData.intI;
+
+        if (active !== document.getElementById('domJ')) document.getElementById('domJ').value = currentData.domJ;
+        if (active !== document.getElementById('domY')) document.getElementById('domY').value = currentData.domY;
+        if (active !== document.getElementById('domI')) document.getElementById('domI').value = currentData.domI;
+
+        if (active !== document.getElementById('jngJ')) document.getElementById('jngJ').value = currentData.jngJ;
+        if (active !== document.getElementById('jngY')) document.getElementById('jngY').value = currentData.jngY;
+        if (active !== document.getElementById('jngI')) document.getElementById('jngI').value = currentData.jngI;
+
+        if (active !== document.getElementById('dtrCInput')) document.getElementById('dtrCInput').value = currentData.dtrC;
+        if (active !== document.getElementById('jngCInput')) document.getElementById('jngCInput').value = currentData.jngC;
+    }
+
+    function onLoadEdit() {
+        const pluVal = parseInt(document.getElementById('pluInput').value, 10);
+        const plunVal = parseInt(document.getElementById('plunInput').value, 10);
+        currentData.plu = isNaN(pluVal) ? 0 : Math.max(0, pluVal);
+        currentData.plun = isNaN(plunVal) ? 0 : Math.max(0, plunVal);
+        currentData.pla = currentData.plu + currentData.plun;
+
+        syncLiveInputFields();
+        updateDisplay();
+    }
+
+    function onCargoEdit(target) {
+        if (target === 'DTR') {
+            const dtrVal = parseInt(document.getElementById('dtrCInput').value, 10);
+            currentData.dtrC = isNaN(dtrVal) ? 0 : Math.max(0, dtrVal);
+        } else if (target === 'JNG') {
+            const jngVal = parseInt(document.getElementById('jngCInput').value, 10);
+            currentData.jngC = isNaN(jngVal) ? 0 : Math.max(0, jngVal);
+        }
+
+        syncLiveInputFields();
+        updateDisplay();
+    }
+
+    function onPaxEdit(source, cls) {
+        if (currentData.allEconomy && cls === 'J') {
+            currentData.ttlJ = 0;
+            currentData.dtrJ = 0;
+            currentData.jngJ = 0;
+            currentData.intJ = 0;
+            currentData.domJ = 0;
+            syncLiveInputFields();
+            updateDisplay();
+            return;
+        }
+
+        const inputId = source.toLowerCase() + cls;
+        const val = parseInt(document.getElementById(inputId).value, 10);
+        const num = isNaN(val) ? 0 : Math.max(0, val);
+
+        if (source === 'TTL') {
+            if (cls === 'J') {
+                const nextJ = Math.max(num, currentData.dtrJ);
+                const delta = nextJ - currentData.ttlJ;
+                currentData.ttlJ = nextJ;
+                applyTtlLoadDelta(delta, 75);
+            } else if (cls === 'Y') {
+                const nextY = Math.max(num, currentData.dtrY);
+                const delta = nextY - currentData.ttlY;
+                currentData.ttlY = nextY;
+                applyTtlLoadDelta(delta, 75);
+            } else if (cls === 'I') {
+                const nextI = Math.max(num, currentData.dtrI);
+                const delta = nextI - currentData.ttlI;
+                currentData.ttlI = nextI;
+                applyTtlLoadDelta(delta, 10);
+            }
+            recalculateJngFromTotals();
+        } else if (source === 'DTR') {
+            if (cls === 'J') {
+                currentData.dtrJ = Math.min(num, currentData.ttlJ);
+            } else if (cls === 'Y') {
+                currentData.dtrY = Math.min(num, currentData.ttlY);
+            } else if (cls === 'I') {
+                currentData.dtrI = Math.min(num, currentData.ttlI);
+            }
+            recalculateJngFromTotals();
+        } else if (source === 'JNG') {
+            if (cls === 'J') {
+                currentData.jngJ = num;
+            } else if (cls === 'Y') {
+                currentData.jngY = num;
+            } else if (cls === 'I') {
+                currentData.jngI = num;
+            }
+        } else if (cls === 'I') {
+            const totalInf = currentData.jngI;
+            if (source === 'INT') {
+                currentData.intI = Math.min(num, totalInf);
+                currentData.domI = Math.max(0, totalInf - currentData.intI);
+            } else {
+                currentData.domI = Math.min(num, totalInf);
+                currentData.intI = Math.max(0, totalInf - currentData.domI);
+            }
+        } else if (source === 'INT') {
+            if (cls === 'J') {
+                currentData.intJ = Math.min(num, currentData.jngJ);
+                currentData.domJ = Math.max(0, currentData.jngJ - currentData.intJ);
+            } else if (cls === 'Y') {
+                currentData.intY = Math.min(num, currentData.jngY);
+                currentData.domY = Math.max(0, currentData.jngY - currentData.intY);
+            }
+            currentData.totalIntPax = currentData.intJ + currentData.intY;
+            currentData.totalDomPax = currentData.domJ + currentData.domY;
+        } else if (source === 'DOM') {
+            if (cls === 'J') {
+                currentData.domJ = Math.min(num, currentData.jngJ);
+                currentData.intJ = Math.max(0, currentData.jngJ - currentData.domJ);
+            } else if (cls === 'Y') {
+                currentData.domY = Math.min(num, currentData.jngY);
+                currentData.intY = Math.max(0, currentData.jngY - currentData.domY);
+            }
+            currentData.totalIntPax = currentData.intJ + currentData.intY;
+            currentData.totalDomPax = currentData.domJ + currentData.domY;
+        }
+
+        syncLiveInputFields();
+        renderFlightBanner();
+        updateDisplay();
+    }
+
+    function getSavedRecords() {
+        try {
+            return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+        } catch (e) {
+            return {};
+        }
+    }
+
+    function setSavedRecords(records) {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        } catch (e) {
+            document.getElementById('saveStatus').innerText = "Storage unavailable";
+        }
+    }
+
+    function buildRecordKey(name, dateVal) {
+        const cleanName = (name || "").trim();
+        const cleanDate = (dateVal || "").trim().toUpperCase();
+        if (cleanName && cleanDate) return `${cleanName} (${cleanDate})`;
+        return cleanName || cleanDate || `LDM_${new Date().toISOString().slice(0, 16)}`;
+    }
+
+    function refreshSavedDropdown(selectedKey) {
+        const select = document.getElementById('savedLdmSelect');
+        const records = getSavedRecords();
+        const keys = Object.keys(records).sort();
+        select.innerHTML = `<option value="">-- Select Saved LDM (${keys.length}) --</option>`;
+        keys.forEach(k => {
+            const entry = records[k];
+            const dateTag = entry && entry.date ? ` [${entry.date}]` : "";
+            const opt = document.createElement('option');
+            opt.value = k;
+            opt.textContent = k.indexOf("[") === -1 && entry && entry.date ? `${k}${dateTag}` : k;
+            if (selectedKey && selectedKey === k) opt.selected = true;
+            select.appendChild(opt);
+        });
+    }
+
+    function saveParticularLDM() {
+        const nameInput = document.getElementById('ldmRecordName');
+        const dateInput = document.getElementById('ldmRecordDate');
+        let baseName = nameInput.value.trim();
+        let dateVal = dateInput.value.trim().toUpperCase() || currentData.loadsheetDate || "";
+
+        if (!baseName) {
+            baseName = currentData.flightCode || (currentData.flightNum !== null ? `BG${currentData.flightNum}` : "LDM");
+            nameInput.value = baseName;
+        }
+        if (dateVal && !dateInput.value.trim()) {
+            dateInput.value = dateVal;
+        }
+
+        currentData.loadsheetDate = dateVal;
+        const key = buildRecordKey(baseName, dateVal);
+
+        const records = getSavedRecords();
+        records[key] = {
+            name: baseName,
+            date: dateVal,
+            data: Object.assign({}, currentData),
+            inputs: {
+                arrivalLDM: document.getElementById('arrivalLDM').value,
+                depLoadsheet: document.getElementById('depLoadsheet').value,
+                connPaxInfo: document.getElementById('connPaxInfo').value
+            },
+            savedAt: new Date().toLocaleTimeString()
+        };
+        setSavedRecords(records);
+        refreshSavedDropdown(key);
+        document.getElementById('saveStatus').innerText = `Saved "${key}" at ${records[key].savedAt}`;
+    }
+
+    function loadParticularLDM() {
+        const select = document.getElementById('savedLdmSelect');
+        const nameInput = document.getElementById('ldmRecordName');
+        const dateInput = document.getElementById('ldmRecordDate');
+        const key = select.value || buildRecordKey(nameInput.value, dateInput.value);
+
+        if (!key) {
+            document.getElementById('saveStatus').innerText = "Choose or enter a saved LDM name/date first";
+            return;
+        }
+
+        const records = getSavedRecords();
+        const entry = records[key];
+        if (!entry) {
+            document.getElementById('saveStatus').innerText = `No saved LDM found for "${key}"`;
+            return;
+        }
+
+        currentData = Object.assign({}, currentData, entry.data);
+        if (entry.date) {
+            currentData.loadsheetDate = entry.date;
+        }
+        if (entry.inputs) {
+            document.getElementById('arrivalLDM').value = entry.inputs.arrivalLDM || "";
+            document.getElementById('depLoadsheet').value = entry.inputs.depLoadsheet || "";
+            document.getElementById('connPaxInfo').value = entry.inputs.connPaxInfo || "";
+        }
+        nameInput.value = entry.name || key;
+        dateInput.value = entry.date || currentData.loadsheetDate || "";
+        refreshSavedDropdown(key);
+
+        checkFlightMismatch(
+            document.getElementById('arrivalLDM').value.toUpperCase(),
+            document.getElementById('depLoadsheet').value.toUpperCase(),
+            document.getElementById('connPaxInfo').value
+        );
+
+        applyFlightParityEditorVisibility();
+        applyAllEconomyVisibility();
+        syncAllFields();
+        renderFlightBanner();
+        updateDisplay();
+        document.getElementById('manualEditor').style.display = 'block';
+        document.getElementById('saveStatus').innerText = `Loaded "${key}"`;
+    }
+
+    function deleteParticularLDM() {
+        const select = document.getElementById('savedLdmSelect');
+        const key = select.value || buildRecordKey(
+            document.getElementById('ldmRecordName').value,
+            document.getElementById('ldmRecordDate').value
+        );
+        if (!key) return;
+
+        const records = getSavedRecords();
+        if (records[key]) {
+            delete records[key];
+            setSavedRecords(records);
+            refreshSavedDropdown("");
+            document.getElementById('saveStatus').innerText = `Deleted "${key}"`;
+        }
+    }
+
+    function updateDisplay() {
+        let outputLines = [
+            `PLA/PLU/PLUN:${currentData.pla}/${currentData.plu}/${currentData.plun}`,
+            formatPaxLine("TTL PAX", currentData.ttlJ, currentData.ttlY, currentData.ttlI),
+            formatPaxLine("DTR PAX", currentData.dtrJ, currentData.dtrY, currentData.dtrI)
+        ];
+
+        if (currentData.isEvenFlight) {
+            outputLines.push(formatPaxLine("JNG INT", currentData.intJ, currentData.intY, currentData.intI));
+            outputLines.push(formatPaxLine("JNG DOM", currentData.domJ, currentData.domY, currentData.domI));
+        } else {
+            outputLines.push(formatPaxLine("JNG PAX", currentData.jngJ, currentData.jngY, currentData.jngI));
+        }
+
+        outputLines.push(`DTR C/S/M: ${pad(currentData.dtrC)}/00/00`);
+        outputLines.push(`JNG C/S/M: ${pad(currentData.jngC)}/00/00`);
+        outputLines.push(`EBC: NIL`);
+
+        const out = document.getElementById('output');
+        out.innerText = outputLines.join('\n');
+        out.style.display = 'block';
+    }
+
+    refreshSavedDropdown("");
+</script>
+
+</body>
+</html>
