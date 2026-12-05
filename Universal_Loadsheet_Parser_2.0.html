@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universal Load Position Generator</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background-color: #f8f9fa; color: #212529; }
+        .container { max-width: 1300px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        h2 { margin-top: 0; color: #333; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+        
+        /* Controls & Toolbars */
+        .controls { display: flex; flex-wrap: wrap; gap: 15px; margin-bottom: 15px; align-items: flex-end; background: #f1f3f5; padding: 15px; border-radius: 6px; }
+        .control-group { display: flex; flex-direction: column; gap: 5px; }
+        label { font-weight: bold; font-size: 13px; color: #495057; }
+        select, input, button { padding: 8px 12px; font-size: 14px; border: 1px solid #ced4da; border-radius: 4px; }
+        textarea { width: 100%; height: 180px; padding: 10px; font-family: monospace; font-size: 12px; border: 1px solid #ced4da; border-radius: 4px; box-sizing: border-box; }
+        
+        /* Buttons */
+        button { background-color: #0d6efd; color: white; cursor: pointer; font-weight: bold; border: none; padding: 9px 16px; transition: background 0.15s; }
+        button:hover { background-color: #0b5ed7; }
+        .btn-secondary { background-color: #6c757d; }
+        .btn-secondary:hover { background-color: #5c636a; }
+        .btn-success { background-color: #198754; }
+        .btn-success:hover { background-color: #157347; }
+        .btn-danger { background-color: #dc3545; }
+        .btn-danger:hover { background-color: #bb2d3b; }
+        .btn-sm { padding: 4px 8px; font-size: 12px; }
+
+        /* Backup & Archive Toolbar */
+        .storage-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; background: #e9ecef; padding: 10px 15px; border-radius: 6px; margin-bottom: 15px; border: 1px solid #dee2e6; }
+        .storage-stats { font-size: 13px; font-weight: bold; color: #343a40; }
+        .storage-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+        /* Saved Archive Panel */
+        .archive-panel { display: none; background: #fff; border: 1px solid #ced4da; border-radius: 6px; padding: 15px; margin-bottom: 20px; }
+        .archive-panel.open { display: block; }
+        .archive-filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; align-items: center; }
+        .flight-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; align-items: center; }
+        .flight-chips-label { font-size: 12px; font-weight: bold; color: #495057; margin-right: 4px; }
+        .chip-btn { background-color: #e9ecef; color: #212529; border: 1px solid #adb5bd; padding: 4px 10px; font-size: 12px; border-radius: 15px; font-weight: bold; }
+        .chip-btn:hover { background-color: #dee2e6; }
+        .chip-btn.active { background-color: #0d6efd; color: white; border-color: #0d6efd; }
+
+        .archive-list-wrapper { max-height: 340px; overflow-y: auto; border: 1px solid #dee2e6; }
+        .archive-table th { position: sticky; top: 0; background: #343a40; color: white; z-index: 1; }
+        .archive-table th.sortable { cursor: pointer; user-select: none; }
+        .archive-table th.sortable:hover { background: #495057; }
+        .sort-indicator { font-size: 10px; margin-left: 4px; opacity: 0.85; }
+
+        /* Status Toast */
+        .status-msg { padding: 8px 12px; border-radius: 4px; font-size: 13px; margin-bottom: 15px; display: none; }
+        .status-msg.success { display: block; background: #d1e7dd; color: #0f5132; border: 1px solid #badbcc; }
+        .status-msg.info { display: block; background: #cff4fc; color: #055160; border: 1px solid #b6effb; }
+
+        /* Main Output Table Styles */
+        .table-container { margin-top: 25px; overflow-x: auto; }
+        table { border-collapse: collapse; width: 100%; text-align: center; background: white; }
+        th, td { border: 1px solid #333; padding: 5px 6px; font-size: 12px; }
+        th { background-color: #e9ecef; }
+        .header-main { font-weight: bold; font-size: 15px; text-transform: uppercase; background-color: #d6d8db; }
+        tr:nth-child(even) td { background-color: #fdfdfd; }
+
+        /* Modal for Viewing Raw Loadsheet */
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 1000; justify-content: center; align-items: center; padding: 20px; }
+        .modal-overlay.open { display: flex; }
+        .modal-box { background: white; width: 100%; max-width: 800px; border-radius: 8px; padding: 20px; box-shadow: 0 5px 20px rgba(0,0,0,0.3); display: flex; flex-direction: column; max-height: 85vh; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #dee2e6; padding-bottom: 10px; margin-bottom: 12px; }
+        .modal-body { overflow-y: auto; background: #f8f9fa; padding: 12px; border: 1px solid #dee2e6; border-radius: 4px; font-family: monospace; font-size: 12px; white-space: pre-wrap; word-break: break-word; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>
+        <span>Universal Flight Load Position Table Generator</span>
+    </h2>
+
+    <!-- Storage & Backup Bar -->
+    <div class="storage-bar">
+        <div class="storage-stats" id="storageStats">Saved Loadsheets: 0</div>
+        <div class="storage-actions">
+            <button type="button" class="btn-secondary" onclick="toggleArchivePanel()">📂 View Saved Loadsheets</button>
+            <button type="button" class="btn-success" onclick="exportBackup()">⬇ Export Backup (.json)</button>
+            <button type="button" class="btn-secondary" onclick="document.getElementById('importFileInput').click()">⬆ Import Backup</button>
+            <input type="file" id="importFileInput" accept=".json" style="display:none" onchange="importBackup(event)">
+        </div>
+    </div>
+
+    <div id="statusMsg" class="status-msg"></div>
+
+    <!-- Collapsible Saved Loadsheets Archive -->
+    <div id="archivePanel" class="archive-panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+            <h3 style="margin:0; font-size:16px;">Saved Loadsheets Archive</h3>
+            <div style="display:flex; gap:8px; align-items:center;">
+                <button type="button" class="btn-success btn-sm" onclick="downloadFilteredTxt()">⬇ Download Filtered as .TXT</button>
+                <button type="button" class="btn-danger btn-sm" onclick="clearAllStorage()">Clear All Saved Data</button>
+            </div>
+        </div>
+        <div class="archive-filters">
+            <input type="text" id="archiveMultiFlight" placeholder="Multi-flight (e.g. OV402, OV404)..." oninput="syncMultiFlightFromInput()" style="width: 230px;">
+            <input type="text" id="archiveSearch" placeholder="Search date, reg, text..." oninput="renderArchiveList()" style="width: 190px;">
+            <select id="archiveCarrierFilter" onchange="renderArchiveList()">
+                <option value="">All Airlines</option>
+            </select>
+            <select id="archiveMonthFilter" onchange="renderArchiveList()">
+                <option value="">All Months</option>
+                <option value="JAN">JAN</option><option value="FEB">FEB</option><option value="MAR">MAR</option>
+                <option value="APR">APR</option><option value="MAY">MAY</option><option value="JUN">JUN</option>
+                <option value="JUL">JUL</option><option value="AUG">AUG</option><option value="SEP">SEP</option>
+                <option value="OCT">OCT</option><option value="NOV">NOV</option><option value="DEC">DEC</option>
+            </select>
+            <button type="button" class="btn-secondary btn-sm" onclick="resetArchiveFilters()">Reset Filters</button>
+        </div>
+
+        <div class="flight-chips" id="flightChipsContainer">
+            <span class="flight-chips-label">Filter Flights:</span>
+        </div>
+
+        <div class="archive-list-wrapper">
+            <table class="archive-table">
+                <thead>
+                    <tr>
+                        <th class="sortable" onclick="sortArchiveBy('flight')">Flight <span class="sort-indicator" id="sort-flight"></span></th>
+                        <th class="sortable" onclick="sortArchiveBy('date')">Date <span class="sort-indicator" id="sort-date"></span></th>
+                        <th class="sortable" onclick="sortArchiveBy('reg')">Reg <span class="sort-indicator" id="sort-reg"></span></th>
+                        <th class="sortable" onclick="sortArchiveBy('pax')">Pax (J/Y/INF) <span class="sort-indicator" id="sort-pax"></span></th>
+                        <th class="sortable" onclick="sortArchiveBy('cargo')">Cargo (KG) <span class="sort-indicator" id="sort-cargo"></span></th>
+                        <th class="sortable" onclick="sortArchiveBy('savedAt')">Saved On <span class="sort-indicator" id="sort-savedAt">▼</span></th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="archiveTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Generator Controls -->
+    <div class="controls">
+        <div class="control-group">
+            <label for="monthSelect">Month:</label>
+            <select id="monthSelect">
+                <option value="0">January</option>
+                <option value="1">February</option>
+                <option value="2">March</option>
+                <option value="3">April</option>
+                <option value="4">May</option>
+                <option value="5">June</option>
+                <option value="6" selected>July</option>
+                <option value="7">August</option>
+                <option value="8">September</option>
+                <option value="9">October</option>
+                <option value="10">November</option>
+                <option value="11">December</option>
+            </select>
+        </div>
+
+        <div class="control-group">
+            <label for="yearInput">Year:</label>
+            <input type="number" id="yearInput" value="2026" style="width: 80px;">
+        </div>
+
+        <div class="control-group">
+            <label for="sectorInput">Sector:</label>
+            <input type="text" id="sectorInput" value="MCT-CGP-MCT" style="width: 140px;">
+        </div>
+
+        <div class="control-group">
+            <label for="carrierFilterInput">Airline (Optional):</label>
+            <input type="text" id="carrierFilterInput" placeholder="e.g. OV, G9" style="width: 105px; text-transform: uppercase;">
+        </div>
+
+        <div style="flex-grow: 1; text-align: right; display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap;">
+            <button type="button" class="btn-secondary" onclick="generateFromSavedOnly()">Load From Saved Archive</button>
+            <button type="button" onclick="processLoadsheets()">Save & Generate Table</button>
+        </div>
+    </div>
+
+    <label for="rawInput"><b>Paste Bulk Emails/Loadsheets Below (Automatically Saves to Archive):</b></label>
+    <textarea id="rawInput" placeholder="Paste raw loadsheets or email text here..."></textarea>
+
+    <div class="table-container" id="output"></div>
+</div>
+
+<!-- Raw Loadsheet Viewer Modal -->
+<div id="rawModal" class="modal-overlay" onclick="closeModal(event)">
+    <div class="modal-box" onclick="event.stopPropagation()">
+        <div class="modal-header">
+            <strong id="modalTitle">Loadsheet Details</strong>
+            <div style="display:flex; gap:8px;">
+                <button type="button" class="btn-secondary btn-sm" onclick="copyModalText()">Copy Raw Text</button>
+                <button type="button" class="btn-danger btn-sm" onclick="closeModal()">Close</button>
+            </div>
+        </div>
+        <div id="modalBody" class="modal-body"></div>
+    </div>
+</div>
+
+<script>
+const STORAGE_KEY = "universal_loadsheet_archive_v1";
+
+let archiveSortState = {
+    field: "savedAt",
+    direction: "desc"
+};
+let selectedFlightsSet = new Set();
+
+// --- STORAGE HELPERS ---
+function getSavedStore() {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : {};
+    } catch (e) {
+        console.error("Failed to read storage:", e);
+        return {};
+    }
+}
+
+function setSavedStore(storeObj) {
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(storeObj));
+        updateStorageUI();
+    } catch (e) {
+        alert("Storage quota exceeded! Please export a backup and clear old records.");
+    }
+}
+
+function showStatus(msg, type = "success") {
+    const el = document.getElementById("statusMsg");
+    el.textContent = msg;
+    el.className = "status-msg " + type;
+    clearTimeout(el._timer);
+    el._timer = setTimeout(function() { el.style.display = "none"; }, 5000);
+}
+
+// --- CLEAN TRAILING EMAIL / MIME GARBAGE ---
+function cleanLoadsheetRawText(text) {
+    if (!text) return "";
+    let cleaned = text;
+
+    const endMatch = cleaned.match(/^(.*?END\s+LOADSHEET[^\r\n]*)/is);
+    if (endMatch) {
+        cleaned = endMatch[1];
+    }
+
+    const garbageBoundaryRegex = /\n\s*(?:--=_Part_|Content-Type:|Content-Disposition:|Return-Path:|Received:|Authentication-Results:|DKIM-Signature:|X-IronPort-|X-Talos-|X-ThreatScanner-)/i;
+    const boundaryMatch = cleaned.match(garbageBoundaryRegex);
+    if (boundaryMatch && typeof boundaryMatch.index === "number") {
+        cleaned = cleaned.slice(0, boundaryMatch.index);
+    }
+
+    return cleaned.trim();
+}
+
+// --- REGISTRATION EXTRACTION ENGINE ---
+function formatRegistration(raw) {
+    let clean = raw.trim().toUpperCase();
+    if (/^A4O[A-Z]{3}$/.test(clean)) return "A4O-" + clean.slice(3);
+    if (/^A6[A-Z]{3}$/.test(clean)) return "A6-" + clean.slice(2);
+    if (/^S2[A-Z]{3}$/.test(clean)) return "S2-" + clean.slice(2);
+    if (/^A7[A-Z]{3}$/.test(clean)) return "A7-" + clean.slice(2);
+    if (/^9K[A-Z]{3}$/.test(clean)) return "9K-" + clean.slice(2);
+    if (/^HZ[A-Z]{3}$/.test(clean)) return "HZ-" + clean.slice(2);
+    if (/^VT[A-Z]{3}$/.test(clean)) return "VT-" + clean.slice(2);
+    return clean;
+}
+
+function cleanRegistration(rawReg) {
+    if (!rawReg) return "";
+    let clean = rawReg.trim().toUpperCase();
+    
+    const blacklist = [
+        "FLAG", "SEAL", "SPAM", "LOAD", "PAGE", "FROM", "AUTO", "MAIL", 
+        "VERSION", "EDITION", "WEIGHT", "BALANCE", "TRIM", "CHECK", "FINAL", "SHEET", "TYPE"
+    ];
+    for (let i = 0; i < blacklist.length; i++) {
+        if (clean.indexOf(blacklist[i]) !== -1) return "";
+    }
+    if (/^\d{3}/.test(clean) || /^A\d{3}/.test(clean)) return "";
+
+    return formatRegistration(clean);
+}
+
+function extractRegistration(text) {
+    if (!text) return "";
+
+    const tailRegex = /\b(A4O\-?[A-Z]{3}|A6\-?[A-Z]{3}|S2\-?[A-Z]{3}|A7\-?[A-Z]{3}|9K\-?[A-Z]{3}|HZ\-?[A-Z]{3}|VT\-?[A-Z]{3})\b/i;
+    const tailMatch = text.match(tailRegex);
+    if (tailMatch) {
+        return formatRegistration(tailMatch[1]);
+    }
+
+    const labelRegex = /(?:REG|A\/C\s*REG|REGISTRATION)\s*[:\.\/]?\s*([A-Z0-9\-]{4,8})\b/i;
+    const labelMatch = text.match(labelRegex);
+    if (labelMatch) {
+        const cleaned = cleanRegistration(labelMatch[1]);
+        if (cleaned) return cleaned;
+    }
+
+    return "";
+}
+
+// --- PARSER FUNCTION ---
+function parseSingleLoadsheet(rawBlock) {
+    const text = cleanLoadsheetRawText(rawBlock);
+    if (!text) return null;
+
+    if (!/PASSENGER\/CABIN BAG/i.test(text) && !/LOAD\s*SHEET|L\s*O\s*A\s*D\s*S\s*H\s*E\s*E\s*T/i.test(text) && !/TRIM sheet/i.test(text)) {
+        return null;
+    }
+
+    let carrier = "";
+    let flightNum = 0;
+
+    const knownMatch = text.match(/\b(OV|G9|BS|BG|FZ|J9|AK|3L|XY|WY|EK|QR|EY)\s*(\d{3,4})\b/i);
+    if (knownMatch) {
+        carrier = knownMatch[1].toUpperCase();
+        flightNum = parseInt(knownMatch[2], 10);
+    } else {
+        const flightMatch = text.match(/\b([A-Z0-9]{2})\s*(\d{3,4})\b/i);
+        if (!flightMatch) return null;
+        carrier = flightMatch[1].toUpperCase();
+        flightNum = parseInt(flightMatch[2], 10);
+    }
+
+    if (carrier === "FF") return null;
+
+    const flightNo = carrier + flightNum;
+
+    const dateMatch = text.match(/\b(\d{2}(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)(?:\d{2})?)\b/i);
+    let rawDate = dateMatch ? dateMatch[1].toUpperCase() : null;
+    let fullYear = null;
+    if (rawDate) {
+        if (rawDate.length === 7) {
+            fullYear = 2000 + parseInt(rawDate.slice(5, 7), 10);
+        }
+        if (rawDate.length > 5) {
+            rawDate = rawDate.slice(0, 5);
+        }
+    }
+    if (!rawDate) return null;
+
+    let timestamp = 0;
+    const timeMatch = text.match(/\b\d{2}[A-Z]{3}\d{2}\s+(\d{4,6})\b/i) || text.match(/TIME\s*\n[^\n]*?\s+(\d{4})/i);
+    if (timeMatch) {
+        timestamp = parseInt(timeMatch[1].padEnd(6, "0"), 10);
+    }
+
+    const reg = extractRegistration(text);
+
+    let male = 0, female = 0, child = 0, infant = 0;
+    let paxMatch = text.match(/PASSENGER\/CABIN BAG[^\n]*?(\d+)\/\s*(\d+)\/\s*(\d+)\/\s*(\d+)/i);
+    
+    if (!paxMatch) {
+        paxMatch = text.match(/(?:-[A-Z]{3}\.|LDM[\s\S]*?\n[^\n]*?\.)(\d+)\/\s*(\d+)\/\s*(\d+)\/\s*(\d+)/i);
+    }
+
+    if (paxMatch) {
+        male = parseInt(paxMatch[1], 10);
+        female = parseInt(paxMatch[2], 10);
+        child = parseInt(paxMatch[3], 10);
+        infant = parseInt(paxMatch[4], 10);
+    }
+
+    const yClass = male + female + child; 
+    const jClass = 0;                     
+
+    let cargo = 0;
+    const freMatch = text.match(/FRE\s+(\d+)/i);
+    if (freMatch) {
+        cargo = parseInt(freMatch[1], 10);
+    }
+
+    return { 
+        carrier: carrier, 
+        flightNum: flightNum, 
+        flightNo: flightNo, 
+        rawDate: rawDate, 
+        year: fullYear,
+        timestamp: timestamp, 
+        reg: reg, 
+        jClass: jClass, 
+        yClass: yClass, 
+        infant: infant, 
+        cargo: cargo,
+        rawText: text,
+        savedAt: new Date().toISOString()
+    };
+}
+
+// --- MAIN PROCESSOR (SAVES + GENERATES) ---
+function processLoadsheets() {
+    const rawText = document.getElementById("rawInput").value;
+    const selectedMonth = parseInt(document.getElementById("monthSelect").value, 10);
+    const selectedYear = parseInt(document.getElementById("yearInput").value, 10);
+    const customSector = document.getElementById("sectorInput").value.trim();
+    const carrierFilter = document.getElementById("carrierFilterInput").value.trim().toUpperCase();
+
+    const store = getSavedStore();
+    let newOrUpdatedCount = 0;
+
+    if (rawText.trim()) {
+        const rawBlocks = rawText.split(/(?=---------- Forwarded|From:\s*|L O A D S H E E T|LOAD SHEET|TRIM sheet|--=_Part_)/i);
+        
+        rawBlocks.forEach(function(block) {
+            const parsed = parseSingleLoadsheet(block);
+            if (parsed) {
+                if (!parsed.year) parsed.year = selectedYear;
+                const key = parsed.flightNo + "_" + parsed.rawDate + "_" + parsed.year;
+                
+                if (!store[key] || parsed.timestamp >= (store[key].timestamp || 0)) {
+                    store[key] = parsed;
+                    newOrUpdatedCount++;
+                }
+            }
+        });
+
+        setSavedStore(store);
+        document.getElementById("rawInput").value = "";
+        showStatus("Saved/updated " + newOrUpdatedCount + " loadsheet(s) into archive. Total saved: " + Object.keys(store).length + ".", "success");
+    } else {
+        showStatus("No new text pasted. Generated table from saved archive.", "info");
+    }
+
+    renderFilteredTable(store, selectedMonth, selectedYear, customSector, carrierFilter);
+}
+
+function generateFromSavedOnly() {
+    const selectedMonth = parseInt(document.getElementById("monthSelect").value, 10);
+    const selectedYear = parseInt(document.getElementById("yearInput").value, 10);
+    const customSector = document.getElementById("sectorInput").value.trim();
+    const carrierFilter = document.getElementById("carrierFilterInput").value.trim().toUpperCase();
+
+    const store = getSavedStore();
+    renderFilteredTable(store, selectedMonth, selectedYear, customSector, carrierFilter);
+    showStatus("Table generated from saved archive.", "info");
+}
+
+function renderFilteredTable(store, selectedMonth, selectedYear, customSector, carrierFilter) {
+    const monthNames = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+    const targetMonthStr = monthNames[selectedMonth];
+
+    const matchingData = Object.values(store).filter(function(item) {
+        const matchesMonth = item.rawDate && item.rawDate.endsWith(targetMonthStr);
+        const matchesYear = !item.year || item.year === selectedYear;
+        const matchesCarrier = !carrierFilter || item.carrier === carrierFilter;
+        return matchesMonth && matchesYear && matchesCarrier;
+    });
+
+    renderTable(matchingData, selectedMonth, selectedYear, customSector, carrierFilter);
+}
+
+// --- TABLE RENDERER ---
+function renderTable(dataList, month, year, sector, forcedCarrier) {
+    forcedCarrier = forcedCarrier || "";
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const monthNames = ["JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"];
+    const monthShort = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const dayShort = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+    let carrierName = forcedCarrier || "AIRLINE";
+    if (!forcedCarrier && dataList.length > 0) {
+        carrierName = dataList[0].carrier;
+    }
+
+    let html = `
+    <table>
+        <thead>
+            <tr>
+                <th colspan="14" class="header-main">${carrierName} LOAD POSN TO/FROM CGP DURING ${monthNames[month]}'${year}</th>
+            </tr>
+            <tr>
+                <th rowspan="2">DATE</th>
+                <th rowspan="2">FLT NO</th>
+                <th rowspan="2">REG</th>
+                <th rowspan="2">SECTOR</th>
+                <th colspan="4">ARRIVAL</th>
+                <th colspan="4">DEPARTURE</th>
+                <th rowspan="2">TOTAL<br>FLT</th>
+                <th rowspan="2">REMARKS</th>
+            </tr>
+            <tr>
+                <th>J</th><th>Y</th><th>INF</th><th>CARGO IN KG</th>
+                <th>J</th><th>Y</th><th>INF</th><th>CARGO IN KG</th>
+            </tr>
+        </thead>
+        <tbody>`;
+
+    for (let d = 1; d <= daysInMonth; d++) {
+        const dateObj = new Date(year, month, d);
+        const dayFormatted = String(d).padStart(2, "0");
+        const monthFormatted = monthShort[month];
+        const yearFormatted = String(year).slice(-2);
+        const dayName = dayShort[dateObj.getDay()];
+        
+        const displayDate = dayFormatted + "-" + monthFormatted + "-" + yearFormatted + "-" + dayName;
+        const matchDateKey = dayFormatted + monthNames[month].slice(0, 3);
+
+        const dayData = dataList.filter(function(item) { return item.rawDate === matchDateKey; });
+
+        let flightPairs = [];
+
+        if (carrierName === "G9") {
+            flightPairs = [
+                { name: "G9526/527", arrNum: 526, depNum: 527 },
+                { name: "G9341/342", arrNum: 341, depNum: 342 },
+                { name: "G9520/521", arrNum: 520, depNum: 521 }
+            ];
+        } else if (carrierName === "OV") {
+            flightPairs = [
+                { name: "OV401/402", arrNum: 401, depNum: 402 },
+                { name: "OV403/404", arrNum: 403, depNum: 404 },
+                { name: "OV403/408", arrNum: 403, depNum: 408 }
+            ];
+        } else {
+            let depFlights = [];
+            dayData.forEach(function(item) {
+                if (depFlights.indexOf(item.flightNum) === -1) depFlights.push(item.flightNum);
+            });
+            if (depFlights.length === 0) depFlights = [null];
+
+            flightPairs = depFlights.map(function(depNum) {
+                if (!depNum) return { name: "", arrNum: null, depNum: null };
+                const arrNum = depNum - 1;
+                return {
+                    name: carrierName + arrNum + "/" + String(depNum).slice(-3),
+                    arrNum: arrNum,
+                    depNum: depNum
+                };
+            });
+        }
+
+        flightPairs.forEach(function(pair, index) {
+            let arrData = null;
+            let depData = null;
+            let reg = "";
+            let fltCount = "";
+
+            if (pair.arrNum || pair.depNum) {
+                for (let i = 0; i < dayData.length; i++) {
+                    if (dayData[i].flightNum === pair.arrNum) arrData = dayData[i];
+                    if (dayData[i].flightNum === pair.depNum) depData = dayData[i];
+                }
+
+                if (arrData || depData) {
+                    reg = (depData && depData.reg) ? depData.reg : ((arrData && arrData.reg) ? arrData.reg : "");
+                    fltCount = (arrData ? 1 : 0) + (depData ? 1 : 0);
+                } else {
+                    reg = "";
+                    fltCount = "";
+                }
+            }
+
+            html += "<tr>";
+            
+            if (index === 0) {
+                html += `<td rowspan="${flightPairs.length}"><b>${displayDate}</b></td>`;
+            }
+
+            html += `
+                <td><b>${pair.name}</b></td>
+                <td>${reg}</td>
+                <td>${sector}</td>
+                
+                <td>${arrData ? arrData.jClass : ""}</td>
+                <td>${arrData ? arrData.yClass : ""}</td>
+                <td>${arrData ? arrData.infant : ""}</td>
+                <td>${arrData ? arrData.cargo : ""}</td>
+                
+                <td>${depData ? depData.jClass : ""}</td>
+                <td>${depData ? depData.yClass : ""}</td>
+                <td>${depData ? depData.infant : ""}</td>
+                <td>${depData ? depData.cargo : ""}</td>
+                
+                <td>${fltCount}</td>
+                <td></td>
+            </tr>`;
+        });
+    }
+
+    html += "</tbody></table>";
+    document.getElementById("output").innerHTML = html;
+}
+
+// --- ARCHIVE SORTING, MULTI-FILTERING & MANAGEMENT ---
+function toggleArchivePanel() {
+    const panel = document.getElementById("archivePanel");
+    panel.classList.toggle("open");
+    if (panel.classList.contains("open")) {
+        renderFlightChips();
+        renderArchiveList();
+    }
+}
+
+function updateStorageUI() {
+    const store = getSavedStore();
+    const entries = Object.values(store);
+    document.getElementById("storageStats").textContent = "Saved Loadsheets: " + entries.length;
+
+    const carrierSelect = document.getElementById("archiveCarrierFilter");
+    const currentVal = carrierSelect.value;
+    const carriers = [];
+    entries.forEach(function(e) {
+        if (e.carrier && carriers.indexOf(e.carrier) === -1) carriers.push(e.carrier);
+    });
+    carriers.sort();
+    carrierSelect.innerHTML = `<option value="">All Airlines</option>` + 
+        carriers.map(function(c) { return `<option value="${c}">${c}</option>`; }).join("");
+    carrierSelect.value = currentVal;
+
+    const existingFlights = new Set(entries.map(function(e) { return e.flightNo; }));
+    selectedFlightsSet.forEach(function(f) {
+        if (!existingFlights.has(f)) selectedFlightsSet.delete(f);
+    });
+
+    if (document.getElementById("archivePanel").classList.contains("open")) {
+        renderFlightChips();
+        renderArchiveList();
+    }
+}
+
+function renderFlightChips() {
+    const store = getSavedStore();
+    const entries = Object.values(store);
+    const flights = [];
+    entries.forEach(function(e) {
+        if (e.flightNo && flights.indexOf(e.flightNo) === -1) flights.push(e.flightNo);
+    });
+    flights.sort();
+
+    const container = document.getElementById("flightChipsContainer");
+    if (flights.length === 0) {
+        container.innerHTML = `<span class="flight-chips-label">Filter Flights:</span><span style="font-size:12px; color:#6c757d;">No flights saved</span>`;
+        return;
+    }
+
+    let html = `<span class="flight-chips-label">Filter Flights (click one or more):</span>`;
+    flights.forEach(function(flt) {
+        const isActive = selectedFlightsSet.has(flt);
+        html += `<button type="button" class="chip-btn ${isActive ? "active" : ""}" onclick="toggleFlightChip('${flt}')">${flt}</button>`;
+    });
+    container.innerHTML = html;
+}
+
+function toggleFlightChip(flt) {
+    if (selectedFlightsSet.has(flt)) {
+        selectedFlightsSet.delete(flt);
+    } else {
+        selectedFlightsSet.add(flt);
+    }
+    document.getElementById("archiveMultiFlight").value = Array.from(selectedFlightsSet).join(", ");
+    renderFlightChips();
+    renderArchiveList();
+}
+
+function syncMultiFlightFromInput() {
+    const raw = document.getElementById("archiveMultiFlight").value.toUpperCase();
+    const tokens = raw.split(/[\s,;/]+/).map(function(t) { return t.trim(); }).filter(Boolean);
+    selectedFlightsSet = new Set(tokens);
+    renderFlightChips();
+    renderArchiveList();
+}
+
+function resetArchiveFilters() {
+    selectedFlightsSet.clear();
+    document.getElementById("archiveMultiFlight").value = "";
+    document.getElementById("archiveSearch").value = "";
+    document.getElementById("archiveCarrierFilter").value = "";
+    document.getElementById("archiveMonthFilter").value = "";
+    renderFlightChips();
+    renderArchiveList();
+}
+
+function parseFlightDateSortKey(item) {
+    const months = { JAN: "01", FEB: "02", MAR: "03", APR: "04", MAY: "05", JUN: "06", JUL: "07", AUG: "08", SEP: "09", OCT: "10", NOV: "11", DEC: "12" };
+    if (!item.rawDate || item.rawDate.length < 5) return 0;
+    const day = item.rawDate.slice(0, 2);
+    const mon = months[item.rawDate.slice(2, 5)] || "00";
+    const yr = item.year ? String(item.year) : "2026";
+    return parseInt(yr + mon + day, 10) || 0;
+}
+
+function sortArchiveBy(field) {
+    if (archiveSortState.field === field) {
+        archiveSortState.direction = archiveSortState.direction === "asc" ? "desc" : "asc";
+    } else {
+        archiveSortState.field = field;
+        archiveSortState.direction = (field === "cargo" || field === "pax" || field === "savedAt") ? "desc" : "asc";
+    }
+    updateSortIndicators();
+    renderArchiveList();
+}
+
+function updateSortIndicators() {
+    const fields = ["flight", "date", "reg", "pax", "cargo", "savedAt"];
+    fields.forEach(function(f) {
+        const el = document.getElementById("sort-" + f);
+        if (!el) return;
+        if (archiveSortState.field === f) {
+            el.textContent = archiveSortState.direction === "asc" ? "▲" : "▼";
+        } else {
+            el.textContent = "";
+        }
+    });
+}
+
+function getFilteredSortedArchiveEntries() {
+    const store = getSavedStore();
+    const multiFlightRaw = document.getElementById("archiveMultiFlight").value.trim().toUpperCase();
+    const flightFilters = multiFlightRaw ? multiFlightRaw.split(/[\s,;/]+/).map(function(s) { return s.trim(); }).filter(Boolean) : [];
+    const search = document.getElementById("archiveSearch").value.trim().toUpperCase();
+    const carrierFilter = document.getElementById("archiveCarrierFilter").value;
+    const monthFilter = document.getElementById("archiveMonthFilter").value;
+
+    const entries = Object.keys(store).map(function(key) {
+        const item = store[key];
+        return Object.assign({ key: key }, item);
+    }).filter(function(item) {
+        if (carrierFilter && item.carrier !== carrierFilter) return false;
+        if (monthFilter && (!item.rawDate || !item.rawDate.endsWith(monthFilter))) return false;
+        if (flightFilters.length > 0) {
+            const fltUpper = (item.flightNo || "").toUpperCase();
+            const matchesAnyFlight = flightFilters.some(function(f) {
+                return fltUpper === f || fltUpper.indexOf(f) !== -1;
+            });
+            if (!matchesAnyFlight) return false;
+        }
+        if (search) {
+            const hay = (item.flightNo + " " + item.rawDate + " " + (item.year || "") + " " + (item.reg || "") + " " + (item.rawText || "")).toUpperCase();
+            if (hay.indexOf(search) === -1) return false;
+        }
+        return true;
+    });
+
+    const dir = archiveSortState.direction === "asc" ? 1 : -1;
+    const field = archiveSortState.field;
+
+    entries.sort(function(a, b) {
+        let cmp = 0;
+        if (field === "flight") {
+            cmp = (a.flightNo || "").localeCompare(b.flightNo || "", undefined, { numeric: true });
+        } else if (field === "date") {
+            cmp = parseFlightDateSortKey(a) - parseFlightDateSortKey(b);
+        } else if (field === "reg") {
+            cmp = (a.reg || "").localeCompare(b.reg || "");
+        } else if (field === "pax") {
+            const paxA = (a.jClass || 0) + (a.yClass || 0) + (a.infant || 0);
+            const paxB = (b.jClass || 0) + (b.yClass || 0) + (b.infant || 0);
+            cmp = paxA - paxB;
+        } else if (field === "cargo") {
+            cmp = (Number(a.cargo) || 0) - (Number(b.cargo) || 0);
+        } else if (field === "savedAt") {
+            cmp = (a.savedAt || "").localeCompare(b.savedAt || "");
+        }
+        if (cmp === 0) {
+            cmp = (a.flightNo || "").localeCompare(b.flightNo || "");
+        }
+        return cmp * dir;
+    });
+
+    return entries;
+}
+
+function renderArchiveList() {
+    const entries = getFilteredSortedArchiveEntries();
+
+    const tbody = document.getElementById("archiveTableBody");
+    if (entries.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="padding:15px; color:#6c757d;">No saved loadsheets match your filter.</td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = entries.map(function(item) {
+        const savedDate = item.savedAt ? new Date(item.savedAt).toLocaleString() : "—";
+        const dateLabel = item.year ? (item.rawDate + String(item.year).slice(-2)) : item.rawDate;
+        return `
+            <tr>
+                <td><b>${item.flightNo}</b></td>
+                <td>${dateLabel}</td>
+                <td>${item.reg || "-"}</td>
+                <td>${item.jClass} / ${item.yClass} / ${item.infant}</td>
+                <td>${item.cargo}</td>
+                <td style="font-size:11px; color:#555;">${savedDate}</td>
+                <td>
+                    <button type="button" class="btn-sm" onclick="viewRawLoadsheet('${item.key}')">View</button>
+                    <button type="button" class="btn-danger btn-sm" onclick="deleteLoadsheet('${item.key}')">Delete</button>
+                </td>
+            </tr>
+        `;
+    }).join("");
+}
+
+function downloadFilteredTxt() {
+    const entries = getFilteredSortedArchiveEntries();
+    if (entries.length === 0) {
+        alert("No filtered loadsheets available to download.");
+        return;
+    }
+
+    const txtContent = entries.map(function(item) {
+        const cleanBody = cleanLoadsheetRawText(item.rawText);
+        if (cleanBody) return cleanBody;
+        const dateLabel = item.year ? (item.rawDate + String(item.year).slice(-2)) : item.rawDate;
+        return item.flightNo + " | " + dateLabel + " | REG: " + (item.reg || "N/A") + " | PAX(J/Y/INF): " + item.jClass + "/" + item.yClass + "/" + item.infant + " | CARGO: " + item.cargo + " KG";
+    }).join("\n\n================================================================\n\n");
+
+    const blob = new Blob([txtContent], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = "filtered_loadsheets_" + dateStamp + ".txt";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    showStatus("Downloaded " + entries.length + " filtered loadsheet(s) as .TXT.", "success");
+}
+
+function viewRawLoadsheet(key) {
+    const store = getSavedStore();
+    const item = store[key];
+    if (!item) return;
+
+    document.getElementById("modalTitle").textContent = item.flightNo + " — " + item.rawDate + (item.year ? item.year : "") + " (" + (item.reg || "No Reg") + ")";
+    document.getElementById("modalBody").textContent = cleanLoadsheetRawText(item.rawText) || "(No raw text stored for this entry)";
+    document.getElementById("rawModal").classList.add("open");
+}
+
+function closeModal(event) {
+    if (!event || event.target.id === "rawModal") {
+        document.getElementById("rawModal").classList.remove("open");
+    }
+}
+
+function copyModalText() {
+    const text = document.getElementById("modalBody").textContent;
+    navigator.clipboard.writeText(text).then(function() {
+        showStatus("Raw loadsheet copied to clipboard.", "info");
+    });
+}
+
+function deleteLoadsheet(key) {
+    if (!confirm("Delete this saved loadsheet?")) return;
+    const store = getSavedStore();
+    delete store[key];
+    setSavedStore(store);
+    showStatus("Loadsheet deleted.", "info");
+}
+
+function clearAllStorage() {
+    if (!confirm("Are you sure you want to delete ALL saved loadsheets? Consider exporting a backup first.")) return;
+    localStorage.removeItem(STORAGE_KEY);
+    selectedFlightsSet.clear();
+    updateStorageUI();
+    showStatus("All saved loadsheets cleared.", "info");
+}
+
+// --- EXPORT / IMPORT BACKUP ---
+function exportBackup() {
+    const store = getSavedStore();
+    const count = Object.keys(store).length;
+    if (count === 0) {
+        alert("No saved loadsheets available to export.");
+        return;
+    }
+
+    const backupPayload = {
+        app: "UniversalLoadsheetParser",
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        recordCount: count,
+        records: store
+    };
+
+    const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = "loadsheets_backup_" + dateStamp + ".json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    showStatus("Exported " + count + " loadsheet(s) to backup file.", "success");
+}
+
+function importBackup(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try {
+            const parsed = JSON.parse(e.target.result);
+            const incomingRecords = parsed.records ? parsed.records : parsed;
+
+            if (typeof incomingRecords !== "object" || Array.isArray(incomingRecords)) {
+                throw new Error("Invalid backup file format.");
+            }
+
+            const existingStore = getSavedStore();
+            const existingCount = Object.keys(existingStore).length;
+            let replaceExisting = false;
+
+            if (existingCount > 0) {
+                replaceExisting = !confirm(
+                    "You currently have " + existingCount + " saved loadsheet(s).\n\nClick OK to MERGE backup with existing records.\nClick Cancel to REPLACE all existing records with the backup."
+                );
+            }
+
+            const targetStore = replaceExisting ? {} : Object.assign({}, existingStore);
+            let importedCount = 0;
+
+            Object.keys(incomingRecords).forEach(function(key) {
+                const item = incomingRecords[key];
+                if (item && item.flightNo && item.rawDate) {
+                    if (item.rawText) {
+                        item.rawText = cleanLoadsheetRawText(item.rawText);
+                    }
+                    if (!targetStore[key] || (item.timestamp || 0) >= (targetStore[key].timestamp || 0)) {
+                        targetStore[key] = item;
+                        importedCount++;
+                    }
+                }
+            });
+
+            setSavedStore(targetStore);
+            showStatus("Successfully imported " + importedCount + " loadsheet(s). Total saved: " + Object.keys(targetStore).length + ".", "success");
+        } catch (err) {
+            alert("Failed to import backup: " + err.message);
+        } finally {
+            event.target.value = "";
+        }
+    };
+    reader.readAsText(file);
+}
+
+window.addEventListener("DOMContentLoaded", function() {
+    updateSortIndicators();
+    updateStorageUI();
+});
+</script>
+
+</body>
+</html>
