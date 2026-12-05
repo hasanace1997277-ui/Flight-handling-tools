@@ -147,7 +147,7 @@
                 <option value="3">April</option>
                 <option value="4">May</option>
                 <option value="5">June</option>
-                <option value="6" selected>July</option>
+                <option value="6">July</option>
                 <option value="7">August</option>
                 <option value="8">September</option>
                 <option value="9">October</option>
@@ -941,6 +941,7 @@ function importBackup(event) {
 }
 
 window.addEventListener("DOMContentLoaded", function() {
+    document.getElementById("monthSelect").value = String(new Date().getMonth());
     updateSortIndicators();
     updateStorageUI();
 });
