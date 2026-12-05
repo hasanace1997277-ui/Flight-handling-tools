@@ -32,9 +32,15 @@
         .storage-stats { font-size: 13px; font-weight: bold; color: #343a40; }
         .storage-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
-        /* Saved Archive Panel */
-        .archive-panel { display: none; background: #fff; border: 1px solid #ced4da; border-radius: 6px; padding: 15px; margin-bottom: 20px; }
-        .archive-panel.open { display: block; }
+        /* Collapsible Saved Archive Section */
+        .archive-section { border: 1px solid #ced4da; border-radius: 6px; margin-bottom: 20px; background: #fff; overflow: hidden; }
+        .archive-header-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; background: #e9ecef; padding: 10px 15px; border-bottom: 1px solid #ced4da; cursor: pointer; user-select: none; }
+        .archive-header-bar:hover { background: #dee2e6; }
+        .archive-collapse-btn { background: transparent; color: #212529; padding: 0; font-size: 16px; font-weight: bold; display: inline-flex; align-items: center; gap: 8px; }
+        .archive-collapse-btn:hover { background: transparent; color: #0d6efd; }
+        .archive-body { display: none; padding: 15px; }
+        .archive-body.open { display: block; }
+
         .archive-filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; align-items: center; }
         .flight-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; align-items: center; }
         .flight-chips-label { font-size: 12px; font-weight: bold; color: #495057; margin-right: 4px; }
@@ -80,7 +86,7 @@
     <div class="storage-bar">
         <div class="storage-stats" id="storageStats">Saved Loadsheets: 0</div>
         <div class="storage-actions">
-            <button type="button" class="btn-secondary" onclick="toggleArchivePanel()">📂 View Saved Loadsheets</button>
+            <button type="button" class="btn-secondary" onclick="toggleArchiveSection()">📂 Toggle Saved Loadsheets</button>
             <button type="button" class="btn-success" onclick="exportBackup()">⬇ Export Backup (.json)</button>
             <button type="button" class="btn-secondary" onclick="document.getElementById('importFileInput').click()">⬆ Import Backup</button>
             <input type="file" id="importFileInput" accept=".json" style="display:none" onchange="importBackup(event)">
@@ -89,50 +95,56 @@
 
     <div id="statusMsg" class="status-msg"></div>
 
-    <!-- Collapsible Saved Loadsheets Archive -->
-    <div id="archivePanel" class="archive-panel">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
-            <h3 style="margin:0; font-size:16px;">Saved Loadsheets Archive</h3>
-            <div style="display:flex; gap:8px; align-items:center;">
+    <!-- Collapsible Saved Loadsheets Archive Section -->
+    <div id="archiveSection" class="archive-section">
+        <div class="archive-header-bar" onclick="toggleArchiveSection()">
+            <button type="button" class="archive-collapse-btn" onclick="event.stopPropagation(); toggleArchiveSection();">
+                <span id="archiveToggleArrow">▸</span>
+                <span>Saved Loadsheets Archive</span>
+            </button>
+            <div style="display:flex; gap:8px; align-items:center;" onclick="event.stopPropagation();">
                 <button type="button" class="btn-success btn-sm" onclick="downloadFilteredTxt()">⬇ Download Filtered as .TXT</button>
                 <button type="button" class="btn-danger btn-sm" onclick="clearAllStorage()">Clear All Saved Data</button>
             </div>
         </div>
-        <div class="archive-filters">
-            <input type="text" id="archiveMultiFlight" placeholder="Multi-flight (e.g. OV402, OV404)..." oninput="syncMultiFlightFromInput()" style="width: 230px;">
-            <input type="text" id="archiveSearch" placeholder="Search date, reg, text..." oninput="renderArchiveList()" style="width: 190px;">
-            <select id="archiveCarrierFilter" onchange="renderArchiveList()">
-                <option value="">All Airlines</option>
-            </select>
-            <select id="archiveMonthFilter" onchange="renderArchiveList()">
-                <option value="">All Months</option>
-                <option value="JAN">JAN</option><option value="FEB">FEB</option><option value="MAR">MAR</option>
-                <option value="APR">APR</option><option value="MAY">MAY</option><option value="JUN">JUN</option>
-                <option value="JUL">JUL</option><option value="AUG">AUG</option><option value="SEP">SEP</option>
-                <option value="OCT">OCT</option><option value="NOV">NOV</option><option value="DEC">DEC</option>
-            </select>
-            <button type="button" class="btn-secondary btn-sm" onclick="resetArchiveFilters()">Reset Filters</button>
-        </div>
 
-        <div class="flight-chips" id="flightChipsContainer">
-            <span class="flight-chips-label">Filter Flights:</span>
-        </div>
+        <div id="archiveBody" class="archive-body">
+            <div class="archive-filters">
+                <input type="text" id="archiveMultiFlight" placeholder="Multi-flight (e.g. OV402, OV404)..." oninput="syncMultiFlightFromInput()" style="width: 230px;">
+                <input type="text" id="archiveSearch" placeholder="Search date, reg, text..." oninput="renderArchiveList()" style="width: 190px;">
+                <select id="archiveCarrierFilter" onchange="renderArchiveList()">
+                    <option value="">All Airlines</option>
+                </select>
+                <select id="archiveMonthFilter" onchange="renderArchiveList()">
+                    <option value="">All Months</option>
+                    <option value="JAN">JAN</option><option value="FEB">FEB</option><option value="MAR">MAR</option>
+                    <option value="APR">APR</option><option value="MAY">MAY</option><option value="JUN">JUN</option>
+                    <option value="JUL">JUL</option><option value="AUG">AUG</option><option value="SEP">SEP</option>
+                    <option value="OCT">OCT</option><option value="NOV">NOV</option><option value="DEC">DEC</option>
+                </select>
+                <button type="button" class="btn-secondary btn-sm" onclick="resetArchiveFilters()">Reset Filters</button>
+            </div>
 
-        <div class="archive-list-wrapper">
-            <table class="archive-table">
-                <thead>
-                    <tr>
-                        <th class="sortable" onclick="sortArchiveBy('flight')">Flight <span class="sort-indicator" id="sort-flight"></span></th>
-                        <th class="sortable" onclick="sortArchiveBy('date')">Date <span class="sort-indicator" id="sort-date"></span></th>
-                        <th class="sortable" onclick="sortArchiveBy('reg')">Reg <span class="sort-indicator" id="sort-reg"></span></th>
-                        <th class="sortable" onclick="sortArchiveBy('pax')">Pax (J/Y/INF) <span class="sort-indicator" id="sort-pax"></span></th>
-                        <th class="sortable" onclick="sortArchiveBy('cargo')">Cargo (KG) <span class="sort-indicator" id="sort-cargo"></span></th>
-                        <th class="sortable" onclick="sortArchiveBy('savedAt')">Saved On <span class="sort-indicator" id="sort-savedAt">▼</span></th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody id="archiveTableBody"></tbody>
-            </table>
+            <div class="flight-chips" id="flightChipsContainer">
+                <span class="flight-chips-label">Filter Flights:</span>
+            </div>
+
+            <div class="archive-list-wrapper">
+                <table class="archive-table">
+                    <thead>
+                        <tr>
+                            <th class="sortable" onclick="sortArchiveBy('flight')">Flight <span class="sort-indicator" id="sort-flight"></span></th>
+                            <th class="sortable" onclick="sortArchiveBy('date')">Date <span class="sort-indicator" id="sort-date"></span></th>
+                            <th class="sortable" onclick="sortArchiveBy('reg')">Reg <span class="sort-indicator" id="sort-reg"></span></th>
+                            <th class="sortable" onclick="sortArchiveBy('pax')">Pax (J/Y/INF) <span class="sort-indicator" id="sort-pax"></span></th>
+                            <th class="sortable" onclick="sortArchiveBy('cargo')">Cargo (KG) <span class="sort-indicator" id="sort-cargo"></span></th>
+                            <th class="sortable" onclick="sortArchiveBy('savedAt')">Saved On <span class="sort-indicator" id="sort-savedAt">▼</span></th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="archiveTableBody"></tbody>
+                </table>
+            </div>
         </div>
     </div>
     
@@ -583,14 +595,25 @@ function renderTable(dataList, month, year, sector, forcedCarrier) {
     document.getElementById("output").innerHTML = html;
 }
 
-// --- ARCHIVE SORTING, MULTI-FILTERING & MANAGEMENT ---
-function toggleArchivePanel() {
-    const panel = document.getElementById("archivePanel");
-    panel.classList.toggle("open");
-    if (panel.classList.contains("open")) {
+// --- ARCHIVE COLLAPSE, SORTING, MULTI-FILTERING & MANAGEMENT ---
+function setArchiveExpanded(isOpen) {
+    const body = document.getElementById("archiveBody");
+    const arrow = document.getElementById("archiveToggleArrow");
+    if (isOpen) {
+        body.classList.add("open");
+        arrow.textContent = "▾";
         renderFlightChips();
         renderArchiveList();
+    } else {
+        body.classList.remove("open");
+        arrow.textContent = "▸";
     }
+}
+
+function toggleArchiveSection(forceOpen) {
+    const body = document.getElementById("archiveBody");
+    const nextState = typeof forceOpen === "boolean" ? forceOpen : !body.classList.contains("open");
+    setArchiveExpanded(nextState);
 }
 
 function updateStorageUI() {
@@ -614,7 +637,7 @@ function updateStorageUI() {
         if (!existingFlights.has(f)) selectedFlightsSet.delete(f);
     });
 
-    if (document.getElementById("archivePanel").classList.contains("open")) {
+    if (document.getElementById("archiveBody").classList.contains("open")) {
         renderFlightChips();
         renderArchiveList();
     }
