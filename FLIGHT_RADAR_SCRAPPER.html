@@ -365,8 +365,12 @@
       const stdTotalMin = sHrs * 60 + sMins;
       let atdTotalMin = aHrs * 60 + aMins;
 
-      // Midnight rollover: if ATD is earlier than STD, ATD occurred on the next day (+24h = 1440 min)
       if (atdTotalMin < stdTotalMin) {
+        // Only treat as a midnight jump when STD is late evening (20:00+) and ATD is early morning (<06:00)
+        const isMidnightJump = stdTotalMin >= 20 * 60 && atdTotalMin < 6 * 60;
+        if (!isMidnightJump) {
+          return "0000";
+        }
         atdTotalMin += 1440;
       }
 
